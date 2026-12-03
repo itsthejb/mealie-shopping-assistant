@@ -20,6 +20,12 @@ let project = Project(
             requirement: .upToNextMajor(from: "1.8.0")
         )
     ],
+    settings: .settings(base: [
+        "ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS": "YES",
+        "DEVELOPMENT_TEAM": "93N4FPK7DX",
+        "ENABLE_STRING_CATALOG_SYMBOL_GENERATION": "YES",
+        "ENABLE_USER_SCRIPT_SANDBOXING": "YES"
+    ]),
     targets: [
         .target(
             name: "MealieShoppingAssistant",
@@ -40,8 +46,7 @@ let project = Project(
                 .package(product: "OpenAPIURLSession", type: .runtime),
                 .package(product: "HTTPTypes", type: .runtime),
                 .package(product: "OpenAPIGenerator", type: .plugin)
-            ],
-            settings: .settings(base: ["DEVELOPMENT_TEAM": "93N4FPK7DX"])
+            ]
         ),
         .target(
             name: "MealieShoppingAssistantTests",
@@ -50,8 +55,7 @@ let project = Project(
             bundleId: "com.itsthejb.MealieShoppingAssistantTests",
             deploymentTargets: .iOS("27.0"),
             sources: ["Tests/**"],
-            dependencies: [.target(name: "MealieShoppingAssistant")],
-            settings: .settings(base: ["DEVELOPMENT_TEAM": "93N4FPK7DX"])
+            dependencies: [.target(name: "MealieShoppingAssistant")]
         )
     ]
 )
