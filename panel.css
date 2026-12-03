@@ -241,6 +241,7 @@ select:disabled {
 
 .item-label {
   align-self: flex-end;
+  width: fit-content;
   max-width: 100%;
   overflow-wrap: anywhere;
   border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
