@@ -18094,7 +18094,6 @@
           },
           "date": {
             "type": "string",
-            "format": "date-time",
             "title": "Date"
           },
           "size": {
@@ -19322,7 +19321,6 @@
           },
           "expires": {
             "type": "string",
-            "format": "date-time",
             "title": "Expires"
           }
         },
@@ -20209,8 +20207,7 @@
         "properties": {
           "lastMade": {
             "title": "Lastmade",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "recipeId": {
             "type": "string",
@@ -20409,13 +20406,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "update_at": {
             "title": "Update At",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -20485,13 +20480,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "updatedAt": {
             "title": "Updatedat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -20693,13 +20686,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "update_at": {
             "title": "Update At",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -20773,13 +20764,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "updatedAt": {
             "title": "Updatedat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -20886,8 +20875,7 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "token": {
             "type": "string",
@@ -20933,8 +20921,7 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -22398,23 +22385,19 @@
           },
           "dateUpdated": {
             "title": "Dateupdated",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "update_at": {
             "title": "Update At",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "lastMade": {
             "title": "Lastmade",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "recipeIngredient": {
             "items": {
@@ -22580,23 +22563,19 @@
           },
           "dateUpdated": {
             "title": "Dateupdated",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "updatedAt": {
             "title": "Updatedat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "lastMade": {
             "title": "Lastmade",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "recipeIngredient": {
             "items": {
@@ -22790,12 +22769,10 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Createdat"
           },
           "update_at": {
             "type": "string",
-            "format": "date-time",
             "title": "Update At"
           },
           "userId": {
@@ -22837,12 +22814,10 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Createdat"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Updatedat"
           },
           "userId": {
@@ -23095,7 +23070,6 @@
         "properties": {
           "timestamp": {
             "type": "string",
-            "format": "date-time",
             "title": "Timestamp"
           }
         },
@@ -23173,7 +23147,6 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Expiresat"
           },
           "groupId": {
@@ -23188,7 +23161,6 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Createdat"
           },
           "recipe": {
@@ -23214,7 +23186,6 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Expiresat"
           }
         },
@@ -23233,7 +23204,6 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Expiresat"
           },
           "groupId": {
@@ -23248,7 +23218,6 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Createdat"
           }
         },
@@ -23482,23 +23451,19 @@
           },
           "dateUpdated": {
             "title": "Dateupdated",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "updatedAt": {
             "title": "Updatedat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "lastMade": {
             "title": "Lastmade",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -23647,7 +23612,6 @@
           },
           "timestamp": {
             "type": "string",
-            "format": "date-time",
             "title": "Timestamp"
           }
         },
@@ -23688,7 +23652,6 @@
           },
           "timestamp": {
             "type": "string",
-            "format": "date-time",
             "title": "Timestamp"
           },
           "id": {
@@ -23708,12 +23671,10 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Createdat"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time",
             "title": "Updatedat"
           }
         },
@@ -24039,7 +24000,6 @@
           },
           "timestamp": {
             "type": "string",
-            "format": "date-time",
             "title": "Timestamp"
           },
           "success": {
@@ -24074,7 +24034,6 @@
         "properties": {
           "timestamp": {
             "type": "string",
-            "format": "date-time",
             "title": "Timestamp"
           },
           "category": {
@@ -24120,7 +24079,6 @@
         "properties": {
           "timestamp": {
             "type": "string",
-            "format": "date-time",
             "title": "Timestamp"
           },
           "category": {
@@ -24404,13 +24362,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "update_at": {
             "title": "Update At",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -24604,13 +24560,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "update_at": {
             "title": "Update At",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -24712,13 +24666,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "updatedAt": {
             "title": "Updatedat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "type": "object",
@@ -25200,13 +25152,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "updatedAt": {
             "title": "Updatedat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "groupId": {
             "type": "string",
@@ -25366,13 +25316,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "updatedAt": {
             "title": "Updatedat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "groupId": {
             "type": "string",
@@ -25434,13 +25382,11 @@
           },
           "createdAt": {
             "title": "Createdat",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "update_at": {
             "title": "Update At",
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           "groupId": {
             "type": "string",

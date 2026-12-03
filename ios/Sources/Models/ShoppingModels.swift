@@ -49,9 +49,7 @@ extension Components.Schemas.ShoppingListItemOutOutput: Identifiable {
         for item: Self
     ) throws -> Components.Schemas.ShoppingListItemUpdate {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
         var update = try decoder.decode(
             Components.Schemas.ShoppingListItemUpdate.self,
             from: encoder.encode(item)

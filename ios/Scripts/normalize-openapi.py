@@ -13,6 +13,9 @@ def normalize(value: Any) -> Any:
         for child in value.values():
             normalize(child)
 
+        if value.get("format") == "date-time":
+            value.pop("format")
+
         branches = value.get("anyOf")
         if isinstance(branches, list):
             non_null_branches = [
@@ -38,7 +41,8 @@ def main() -> None:
     document = json.loads(SOURCE_PATH.read_text(encoding="utf-8"))
     normalized_document = normalize(document)
 
-    # JSON is a YAML 1.2 subset, so the generator can read this without Python YAML dependencies.
+    # Keep date-time values as strings so Mealie timestamp variants decode losslessly.
+    # JSON is a YAML 1.2 subset, so no Python YAML dependency is needed.
     OUTPUT_PATH.write_text(
         json.dumps(normalized_document, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

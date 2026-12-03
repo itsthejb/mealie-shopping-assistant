@@ -61,6 +61,14 @@ final class ShoppingModelsTests: XCTestCase {
         XCTAssertEqual(food["description"] as? String, "Keep this field")
     }
 
+    func testShoppingListPreservesMealieTimestampFormats() throws {
+        let timestamp = "2025-12-03T11:56:35.265377"
+        let data = Data(#"{"id":"list","householdId":"household","groupId":"group","userId":"user","createdAt":"\#(timestamp)"}"#.utf8)
+        let list = try JSONDecoder().decode(ShoppingListSummary.self, from: data)
+
+        XCTAssertEqual(list.createdAt, timestamp)
+    }
+
     private func item(id: String, checked: Bool, display: String = "1 kg Apples") -> ShoppingItem {
         ShoppingItem(
             display: display,
