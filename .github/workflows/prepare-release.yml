@@ -24,7 +24,7 @@ jobs:
       - name: Validate requested version
         env:
           RELEASE_VERSION: ${{ inputs.version }}
-        run: node scripts/release-validation.js validate-version "$RELEASE_VERSION"
+        run: node extension/scripts/release-validation.js validate-version "$RELEASE_VERSION"
       - name: Create release branch and update manifest
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -37,14 +37,14 @@ jobs:
           import { readFile, writeFile } from "node:fs/promises";
 
           const version = process.env.RELEASE_VERSION;
-          const path = "manifest.json";
+          const path = "extension/manifest.json";
           const manifest = JSON.parse(await readFile(path, "utf8"));
           manifest.version = version;
           await writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`);
           EOF
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add manifest.json
+          git add extension/manifest.json
           if git diff --cached --quiet; then
             echo "manifest.json already contains version $RELEASE_VERSION"
             exit 0
@@ -59,5 +59,5 @@ jobs:
               --base main \
               --head "$branch" \
               --title "Prepare release $RELEASE_VERSION" \
-              --body "Updates manifest.json to release version $RELEASE_VERSION. Merge this PR, then publish a GitHub release with the exact tag $RELEASE_VERSION."
+              --body "Updates extension/manifest.json to release version $RELEASE_VERSION. Merge this PR, then publish a GitHub release with the exact tag $RELEASE_VERSION."
           fi
