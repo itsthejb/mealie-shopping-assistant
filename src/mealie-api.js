@@ -54,3 +54,11 @@ export async function markShoppingItemChecked(settings, itemId, update) {
     },
   );
 }
+
+export async function deleteShoppingItem(settings, itemId) {
+  return mealieRequest(
+    settings,
+    `/api/households/shopping/items/${encodeURIComponent(itemId)}`,
+    { method: "DELETE" },
+  );
+}

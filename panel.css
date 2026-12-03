@@ -307,6 +307,33 @@ select:disabled {
   color: inherit;
 }
 
+dialog {
+  width: min(100% - 32px, 360px);
+  border: 1px solid color-mix(in srgb, CanvasText 28%, Canvas);
+  border-radius: 10px;
+  padding: 18px;
+  color: CanvasText;
+  background: Canvas;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 28%);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+dialog form {
+  display: grid;
+  gap: 14px;
+}
+
+dialog .actions {
+  justify-content: flex-end;
+}
+
+dialog .actions button {
+  flex: 0 1 auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .celebration-layer.celebrating .ticker-tape {
     display: none;

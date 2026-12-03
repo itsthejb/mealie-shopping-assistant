@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getShoppingList,
   getShoppingLists,
+  deleteShoppingItem,
   markShoppingItemChecked,
 } from "../src/mealie-api.js";
 
@@ -25,6 +26,7 @@ test("uses Mealie shopping list and item endpoints with Bearer authentication", 
       shoppingListId: "list",
       checked: true,
     });
+    await deleteShoppingItem(settings, "delete/id");
 
     assert.deepEqual(
       requests.map(({ url, options }) => [url, options.method || "GET"]),
@@ -32,6 +34,7 @@ test("uses Mealie shopping list and item endpoints with Bearer authentication", 
         ["https://mealie.example/api/households/shopping/lists?page=1&perPage=-1", "GET"],
         ["https://mealie.example/api/households/shopping/lists/list%2Fid", "GET"],
         ["https://mealie.example/api/households/shopping/items/item%2Fid", "PUT"],
+        ["https://mealie.example/api/households/shopping/items/delete%2Fid", "DELETE"],
       ],
     );
     assert.ok(requests.every(({ options }) => options.headers.Authorization === "Bearer local-token"));
