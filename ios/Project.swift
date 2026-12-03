@@ -40,7 +40,8 @@ let project = Project(
                 .package(product: "OpenAPIURLSession", type: .runtime),
                 .package(product: "HTTPTypes", type: .runtime),
                 .package(product: "OpenAPIGenerator", type: .plugin)
-            ]
+            ],
+            settings: .settings(base: ["DEVELOPMENT_TEAM": "93N4FPK7DX"])
         ),
         .target(
             name: "MealieShoppingAssistantTests",
@@ -49,7 +50,8 @@ let project = Project(
             bundleId: "com.itsthejb.MealieShoppingAssistantTests",
             deploymentTargets: .iOS("27.0"),
             sources: ["Tests/**"],
-            dependencies: [.target(name: "MealieShoppingAssistant")]
+            dependencies: [.target(name: "MealieShoppingAssistant")],
+            settings: .settings(base: ["DEVELOPMENT_TEAM": "93N4FPK7DX"])
         )
     ]
 )
