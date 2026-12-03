@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var model = ShoppingViewModel()
     @State private var showingSettings = false
+    @AppStorage("hasPresentedInitialSettings") private var hasPresentedInitialSettings = false
 
     private var selectedList: ShoppingListSummary? {
         model.lists.first { $0.id == model.selectedListID }
@@ -37,18 +38,24 @@ struct ContentView: View {
                 }
                     .navigationTitle(selectedList?.displayName ?? "Mealie Shopping")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button {
-                                showingSettings = true
-                            } label: {
-                                Label("Settings", systemImage: "gearshape")
-                            }
-                        }
-                    }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showingSettings = true
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
             }
         }
         .task {
+            if !hasPresentedInitialSettings {
+                hasPresentedInitialSettings = true
+                if !model.isConfigured {
+                    showingSettings = true
+                }
+            }
             await model.loadLists()
         }
         .sheet(isPresented: $showingSettings) {
