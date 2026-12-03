@@ -1,106 +1,63 @@
 import Foundation
 
-struct ShoppingListSummary: Decodable, Identifiable, Hashable {
-    let id: String
-    let name: String?
+typealias ShoppingListSummary = Components.Schemas.ShoppingListSummary
+typealias ShoppingItem = Components.Schemas.ShoppingListItemOutOutput
+typealias FoodSubstitution = Components.Schemas.IngredientFoodSubstitution
 
+extension Components.Schemas.ShoppingListSummary: Identifiable {
     var displayName: String {
         guard let name, !name.isEmpty else { return "Untitled list" }
         return name
     }
 }
 
-struct FoodSubstitution: Decodable, Hashable, Identifiable {
-    let substituteFood: SubstituteFood?
-    let note: String?
-
-    var id: String { "\(substituteFood?.name ?? "Alternative")-\(note ?? "")" }
-}
-
-struct SubstituteFood: Decodable, Hashable {
-    let name: String
-}
-
-struct ShoppingFood: Codable, Hashable {
-    let name: String?
-    let substitutions: [FoodSubstitution]?
-    private let rawValue: JSONValue
-
-    private enum CodingKeys: String, CodingKey {
-        case name
-        case substitutions
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        name = try container.decodeIfPresent(String.self, forKey: .name)
-        substitutions = try container.decodeIfPresent([FoodSubstitution].self, forKey: .substitutions)
-        rawValue = try JSONValue(from: decoder)
-    }
-
-    func encode(to encoder: Encoder) throws {
-        try rawValue.encode(to: encoder)
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(rawValue)
-    }
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.rawValue == rhs.rawValue
+extension Components.Schemas.IngredientFoodSubstitution: Identifiable {
+    var id: String {
+        "\(substituteFood?.name ?? "Alternative")-\(note ?? "")"
     }
 }
 
-struct ShoppingItem: Decodable, Identifiable, Hashable {
-    let id: String
-    let shoppingListId: String?
-    let checked: Bool
-    let position: Int?
-    let quantity: JSONValue?
-    let foodId: String?
-    let labelId: String?
-    let unitId: String?
-    let extras: JSONValue?
-    let food: ShoppingFood?
-    let unit: JSONValue?
-    let label: JSONValue?
-    let referencedRecipe: JSONValue?
-    let note: String?
-    let display: String?
-    let recipeReferences: JSONValue?
+extension Components.Schemas.ShoppingListItemOutOutput: Identifiable {
+    var isChecked: Bool {
+        checked == true
+    }
 
     var ingredientName: String {
-        if let name = food?.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+        if let name = food?.name.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
             return name
         }
         let displayName = display?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let strippedName = ShoppingItem.strippingQuantityAndUnit(
-            from: displayName,
-            unitName: unit?.objectValue?["name"]?.stringValue
-        )
-        return strippedName.isEmpty ? (labelName ?? "Shopping list item") : strippedName
+        let strippedName = Self.strippingQuantityAndUnit(from: displayName, unitName: unit?.name)
+        return strippedName.isEmpty ? (label?.name ?? "Shopping list item") : strippedName
     }
 
     var quantityDescription: String {
-        let amount: String
-        switch quantity {
-        case .number(let value):
-            amount = String(value)
-        case .string(let value):
-            amount = value
-        default:
-            amount = ""
-        }
-        let unitName = unit?.objectValue?["name"]?.stringValue ?? ""
+        let amount = quantity.map { String($0) } ?? ""
+        let unitName = unit?.name ?? ""
         return [amount == "1" ? "" : amount, unitName].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     var labelName: String? {
-        label?.objectValue?["name"]?.stringValue
+        label?.name
     }
 
     var substitutions: [FoodSubstitution] {
         food?.substitutions ?? []
+    }
+
+    static func checkedUpdate(
+        for item: Self
+    ) throws -> Components.Schemas.ShoppingListItemUpdate {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        var update = try decoder.decode(
+            Components.Schemas.ShoppingListItemUpdate.self,
+            from: encoder.encode(item)
+        )
+        update.checked = true
+        return update
     }
 
     private static func strippingQuantityAndUnit(from display: String, unitName: String?) -> String {
@@ -127,63 +84,6 @@ struct ShoppingItem: Decodable, Identifiable, Hashable {
     }
 }
 
-struct ShoppingItemUpdate: Encodable {
-    let shoppingListId: String?
-    let checked: Bool
-    let position: Int?
-    let quantity: JSONValue?
-    let foodId: String?
-    let labelId: String?
-    let unitId: String?
-    let extras: JSONValue?
-    let food: ShoppingFood?
-    let unit: JSONValue?
-    let referencedRecipe: JSONValue?
-    let note: String?
-    let display: String?
-    let recipeReferences: JSONValue?
-
-    init(item: ShoppingItem) {
-        shoppingListId = item.shoppingListId
-        checked = true
-        position = item.position
-        quantity = item.quantity
-        foodId = item.foodId
-        labelId = item.labelId
-        unitId = item.unitId
-        extras = item.extras
-        food = item.food
-        unit = item.unit
-        referencedRecipe = item.referencedRecipe
-        note = item.note
-        display = item.display
-        recipeReferences = item.recipeReferences
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case shoppingListId, checked, position, quantity, foodId, labelId, unitId
-        case extras, food, unit, referencedRecipe, note, display, recipeReferences
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(shoppingListId, forKey: .shoppingListId)
-        try container.encode(checked, forKey: .checked)
-        try container.encode(position, forKey: .position)
-        try container.encode(quantity, forKey: .quantity)
-        try container.encode(foodId, forKey: .foodId)
-        try container.encode(labelId, forKey: .labelId)
-        try container.encode(unitId, forKey: .unitId)
-        try container.encode(extras, forKey: .extras)
-        try container.encode(food, forKey: .food)
-        try container.encode(unit, forKey: .unit)
-        try container.encode(referencedRecipe, forKey: .referencedRecipe)
-        try container.encode(note, forKey: .note)
-        try container.encode(display, forKey: .display)
-        try container.encode(recipeReferences, forKey: .recipeReferences)
-    }
-}
-
 enum ShoppingSearchURL {
     static func make(template: String, query: String) throws -> URL {
         let placeholders = ["%s", "{query}"].filter { template.components(separatedBy: $0).count == 2 }
@@ -205,7 +105,7 @@ enum ShoppingSearchURL {
         from items: [ShoppingItem],
         checkedIDs: Set<String>
     ) -> [ShoppingItem] {
-        items.filter { $0.checked && checkedIDs.contains($0.id) }
+        items.filter { $0.isChecked && checkedIDs.contains($0.id) }
     }
 }
 

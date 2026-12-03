@@ -2,6 +2,24 @@ import ProjectDescription
 
 let project = Project(
     name: "MealieShoppingAssistant",
+    packages: [
+        .remote(
+            url: "https://github.com/apple/swift-openapi-generator",
+            requirement: .upToNextMajor(from: "1.14.4")
+        ),
+        .remote(
+            url: "https://github.com/apple/swift-openapi-runtime",
+            requirement: .upToNextMajor(from: "1.13.4")
+        ),
+        .remote(
+            url: "https://github.com/apple/swift-openapi-urlsession",
+            requirement: .upToNextMajor(from: "1.4.0")
+        ),
+        .remote(
+            url: "https://github.com/apple/swift-http-types",
+            requirement: .upToNextMajor(from: "1.8.0")
+        )
+    ],
     targets: [
         .target(
             name: "MealieShoppingAssistant",
@@ -15,9 +33,14 @@ let project = Project(
                     "UIColorName": .string("LaunchBackground")
                 ])
             ]),
-            sources: ["Sources/**"],
-            resources: ["Resources/**"],
-            dependencies: []
+            sources: ["Sources/**/*.swift"],
+            resources: ["Resources/**", "Sources/OpenAPI/**"],
+            dependencies: [
+                .package(product: "OpenAPIRuntime", type: .runtime),
+                .package(product: "OpenAPIURLSession", type: .runtime),
+                .package(product: "HTTPTypes", type: .runtime),
+                .package(product: "OpenAPIGenerator", type: .plugin)
+            ]
         ),
         .target(
             name: "MealieShoppingAssistantTests",

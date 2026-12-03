@@ -50,10 +50,10 @@ final class ShoppingModelsTests: XCTestCase {
         )
     }
 
-    func testCheckedItemUpdatePreservesUnmodeledMealieFoodFields() throws {
-        let data = Data(#"{"id":"item","shoppingListId":"list","checked":false,"food":{"id":"food","name":"Apples","description":"Keep this field","substitutions":[]},"unit":{"id":"unit","name":"kg"},"quantity":2}"#.utf8)
+    func testCheckedItemUpdatePreservesMealieFoodDescription() throws {
+        let data = Data(#"{"id":"item","shoppingListId":"list","checked":false,"groupId":"group","householdId":"household","food":{"id":"food","name":"Apples","description":"Keep this field","substitutions":[]},"unit":{"id":"unit","name":"kg"},"quantity":2}"#.utf8)
         let item = try JSONDecoder().decode(ShoppingItem.self, from: data)
-        let update = try JSONEncoder().encode(ShoppingItemUpdate(item: item))
+        let update = try JSONEncoder().encode(ShoppingItem.checkedUpdate(for: item))
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: update) as? [String: Any])
         let food = try XCTUnwrap(object["food"] as? [String: Any])
 
@@ -63,22 +63,12 @@ final class ShoppingModelsTests: XCTestCase {
 
     private func item(id: String, checked: Bool, display: String = "1 kg Apples") -> ShoppingItem {
         ShoppingItem(
-            id: id,
+            display: display,
             shoppingListId: "list",
             checked: checked,
-            position: 0,
-            quantity: nil,
-            foodId: nil,
-            labelId: nil,
-            unitId: nil,
-            extras: nil,
-            food: nil,
-            unit: nil,
-            label: nil,
-            referencedRecipe: nil,
-            note: nil,
-            display: display,
-            recipeReferences: nil
+            id: id,
+            groupId: "group",
+            householdId: "household"
         )
     }
 }

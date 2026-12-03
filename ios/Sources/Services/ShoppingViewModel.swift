@@ -136,7 +136,7 @@ final class ShoppingViewModel: ObservableObject {
         defer { isBusy = false }
         do {
             let listItems = try await api.shoppingList(id: selectedListID)
-            items = listItems.filter { !$0.checked }
+            items = listItems.filter { !$0.isChecked }
             currentIndex = 0
             sessionCheckedItemIDs.removeAll()
             errorMessage = nil
@@ -242,7 +242,7 @@ final class ShoppingViewModel: ObservableObject {
         guard !completedListID.isEmpty, let api = makeAPI() else { return }
         do {
             let fullList = try await api.shoppingList(id: completedListID)
-            let allChecked = !fullList.isEmpty && fullList.allSatisfy(\.checked)
+            let allChecked = !fullList.isEmpty && fullList.allSatisfy(\.isChecked)
             if allChecked && !reduceMotion {
                 celebrationCount += 1
                 statusMessage = "Shopping list complete. Nice work!"

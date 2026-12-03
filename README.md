@@ -34,7 +34,7 @@ The preparation workflow validates versions containing 1 to 4 dot-separated nume
 
 ## iOS app
 
-The app is managed by [Tuist](https://tuist.io/). Install the latest Tuist release and Xcode with the iOS 27 SDK, then from `ios/` run:
+The app is managed by [Tuist](https://tuist.io/) and uses Apple's [Swift OpenAPI Generator](https://github.com/apple/swift-openapi-generator) with the Mealie API specification at `ios/Specs/openapi.json`. The generator input is normalized from that source spec because the generator currently does not support `null` branches in `anyOf`; the properties remain optional in Swift. Regenerate it with `ruby Scripts/normalize-openapi.rb` from `ios/` after updating the source spec. The build plugin generates a client for the shopping-list operations; generated sources and Xcode projects are not checked in. Install the latest Tuist release and Xcode with the iOS 27 SDK, then from `ios/` run:
 
 ```sh
 tuist generate
