@@ -1,8 +1,7 @@
 {
   "name": "mealie-shopping-assistant",
   "private": true,
-  "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "npm --prefix extension test"
   }
 }

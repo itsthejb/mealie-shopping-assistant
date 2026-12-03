@@ -19,4 +19,5 @@ jobs:
       - name: Validate tag and manifest
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+        working-directory: extension
         run: node scripts/release-validation.js validate-tag "$RELEASE_TAG"

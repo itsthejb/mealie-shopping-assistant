@@ -1,0 +1,15 @@
+.DS_Store
+
+# Tuist-generated Xcode projects and local build artifacts
+.swiftpm/
+ios/.build/
+ios/.tuist/
+ios/.tuist-cache/
+ios/build/
+ios/Derived/
+ios/DerivedData/
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/*.xcarchive/
+ios/*.dSYM/
+ios/*.ipa
