@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createCheckedItemUpdate,
   createSearchUrl,
+  getContrastingTextColor,
   getItemPresentation,
   getSubstitutions,
   normalizeSettings,
@@ -17,6 +18,20 @@ test("encodes search terms for both supported supermarket template formats", () 
     createSearchUrl("https://shop.example/search/{query}", "crème fraîche"),
     "https://shop.example/search/cr%C3%A8me%20fra%C3%AEche",
   );
+});
+
+test("chooses contrasting text for dark and light label backgrounds", () => {
+  assert.equal(getContrastingTextColor("rgb(24, 35, 48)", "rgb(255, 255, 255)"), "#fff");
+  assert.equal(getContrastingTextColor("rgb(245, 220, 180)", "rgb(255, 255, 255)"), "#000");
+});
+
+test("composites translucent label colors over the default label background", () => {
+  assert.equal(
+    getContrastingTextColor("rgba(0, 0, 0, 0.8)", "rgb(255, 255, 255)"),
+    "#fff",
+  );
+  assert.equal(getContrastingTextColor("rgb(100% 100% 100% / 80%)", "rgb(0, 0, 0)"), "#000");
+  assert.equal(getContrastingTextColor("not a color", "rgb(255, 255, 255)"), null);
 });
 
 test("rejects unsafe or ambiguous settings", () => {

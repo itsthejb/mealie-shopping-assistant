@@ -46,6 +46,59 @@ export function createSearchUrl(template, query) {
   return template.replace(placeholder, encodeURIComponent(query));
 }
 
+function parseRgbColor(color) {
+  const match = color.match(/^rgba?\((.*)\)$/i);
+  if (!match) return null;
+
+  const body = match[1].trim();
+  const commaSyntax = body.includes(",");
+  const [channelText, alphaText] = commaSyntax ? [body, null] : body.split("/");
+  const values = commaSyntax
+    ? channelText.split(",").map((value) => value.trim())
+    : channelText.trim().split(/\s+/);
+  if (values.length < 3 || values.length > 4 || body.split("/").length > 2) return null;
+  const channels = values.slice(0, 3).map((value) => {
+    const channel = value.trim();
+    const number = Number.parseFloat(channel);
+    return channel.endsWith("%") ? number * 2.55 : number;
+  });
+  const alphaValue = alphaText ?? (values.length === 4 ? values[3] : "1");
+  const alpha = alphaValue.trim().endsWith("%")
+    ? Number.parseFloat(alphaValue) / 100
+    : Number.parseFloat(alphaValue);
+  if (![...channels, alpha].every(Number.isFinite)) return null;
+  return {
+    channels: channels.map((channel) => Math.min(255, Math.max(0, channel))),
+    alpha: Math.min(1, Math.max(0, alpha)),
+  };
+}
+
+function compositeColor(foreground, background) {
+  const alpha = foreground.alpha;
+  return foreground.channels.map((channel, index) =>
+    channel * alpha + background.channels[index] * (1 - alpha),
+  );
+}
+
+function relativeLuminance(channels) {
+  const linear = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+export function getContrastingTextColor(backgroundColor, fallbackColor) {
+  const background = parseRgbColor(backgroundColor);
+  const fallback = parseRgbColor(fallbackColor);
+  if (!background || !fallback) return null;
+
+  const luminance = relativeLuminance(compositeColor(background, fallback));
+  const blackContrast = (luminance + 0.05) / 0.05;
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  return whiteContrast > blackContrast ? "#fff" : "#000";
+}
+
 const QUANTITY_PREFIX =
   /^((?:\d+\s+\d+\s*[/⁄]\s*\d+|\d+(?:\s*[/⁄]\s*\d+)?|\d*\.\d+|[½⅓⅔¼¾⅛⅜⅝⅞]))(?:\s+|$)/u;
 const COMMON_UNITS = new Set([

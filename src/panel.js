@@ -1,6 +1,7 @@
 import {
   createCheckedItemUpdate,
   createSearchUrl,
+  getContrastingTextColor,
   getItemPresentation,
   getSubstitutions,
   normalizeSettings,
@@ -116,8 +117,13 @@ function renderCurrentItem() {
   elements.itemLabel.textContent = presentation.label;
   elements.itemLabel.hidden = !presentation.label;
   elements.itemLabel.style.removeProperty("background-color");
+  elements.itemLabel.style.removeProperty("color");
   if (presentation.labelColor && CSS.supports("color", presentation.labelColor)) {
+    const fallbackBackground = getComputedStyle(elements.itemLabel).backgroundColor;
     elements.itemLabel.style.backgroundColor = presentation.labelColor;
+    const renderedBackground = getComputedStyle(elements.itemLabel).backgroundColor;
+    const textColor = getContrastingTextColor(renderedBackground, fallbackBackground);
+    if (textColor) elements.itemLabel.style.color = textColor;
   }
   elements.itemDescription.textContent = presentation.description;
   elements.itemDescription.hidden = !presentation.description;
