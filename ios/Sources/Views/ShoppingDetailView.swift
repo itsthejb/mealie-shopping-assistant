@@ -4,7 +4,6 @@ import WebKit
 struct ShoppingDetailView: View {
     @ObservedObject var model: ShoppingViewModel
     let showSettings: () -> Void
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var celebrationVisible = false
 
@@ -19,6 +18,31 @@ struct ShoppingDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .toolbar {
+            if model.isShopping {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("Got it", systemImage: "checkmark") {
+                            Task { await model.markCurrentItem(reduceMotion: reduceMotion) }
+                        }
+                        .disabled(model.isBusy || model.currentItem == nil)
+
+                        Button("Skip it", systemImage: "forward.fill") {
+                            Task { await model.skipCurrentItem(reduceMotion: reduceMotion) }
+                        }
+                        .disabled(model.isBusy || model.currentItem == nil)
+
+                        Button("Done", systemImage: "stop.fill", role: .destructive) {
+                            model.endShopping()
+                        }
+                        .disabled(model.isBusy)
+                    } label: {
+                        Label("Shopping actions", systemImage: "ellipsis")
+                            .labelStyle(.iconOnly)
+                    }
+                }
+            }
+        }
         .overlay(alignment: .top) {
             if celebrationVisible {
                 Label("Shopping list complete!", systemImage: "party.popper.fill")
@@ -68,28 +92,16 @@ struct ShoppingDetailView: View {
     }
 
     private var shoppingWorkspace: some View {
-        Group {
-            if horizontalSizeClass == .regular {
-                HStack(spacing: 0) {
-                    shoppingControls
-                        .frame(width: 360)
-                    Divider()
-                    supermarketBrowser
-                }
-            } else {
-                VStack(spacing: 0) {
-                    shoppingControls
-                        .frame(maxHeight: 360)
-                    Divider()
-                    supermarketBrowser
-                }
-            }
+        VStack(spacing: 0) {
+            supermarketBrowser
+            Divider()
+            shoppingControls
         }
     }
 
     private var shoppingControls: some View {
         ShoppingControlsView(model: model, reduceMotion: reduceMotion)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity)
             .background(Color(uiColor: .secondarySystemBackground))
     }
 
@@ -137,95 +149,82 @@ private struct ShoppingControlsView: View {
     let reduceMotion: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(model.statusMessage)
-                        .font(.subheadline)
+        VStack(alignment: .leading, spacing: 6) {
+            if let item = model.currentItem {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.ingredientName.isEmpty ? "Shopping list item" : item.ingredientName)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if !item.quantityDescription.isEmpty {
+                        Text(item.quantityDescription)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    Text("\(model.itemNumber)/\(model.itemCount)")
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
-                    if let item = model.currentItem {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Item \(model.itemNumber) of \(model.itemCount)")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                            ProgressView(value: Double(model.itemNumber), total: Double(max(model.itemCount, 1)))
-                            Text(item.ingredientName.isEmpty ? "Shopping list item" : item.ingredientName)
-                                .font(.title2.weight(.bold))
-                                .fixedSize(horizontal: false, vertical: true)
-                            if !item.quantityDescription.isEmpty {
-                                Text(item.quantityDescription)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            if let label = item.labelName, !label.isEmpty {
-                                Text(label)
-                                    .font(.caption.weight(.medium))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(.tint.opacity(0.12), in: Capsule())
-                            }
-                            if let note = item.note, !note.isEmpty {
-                                Text(note)
-                                    .font(.body)
-                            }
+                ProgressView(
+                    value: Double(model.itemNumber),
+                    total: Double(max(model.itemCount, 1))
+                )
+                .controlSize(.mini)
+
+                if item.labelName != nil || item.note != nil {
+                    HStack(spacing: 6) {
+                        if let label = item.labelName, !label.isEmpty {
+                            Text(label)
+                                .font(.caption2.weight(.medium))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(.tint.opacity(0.12), in: Capsule())
                         }
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 16))
-
-                        if !item.substitutions.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Substitutions")
-                                    .font(.headline)
-                                ForEach(item.substitutions) { substitution in
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(substitution.substituteFood?.name ?? "Alternative")
-                                                .font(.subheadline.weight(.medium))
-                                            if let note = substitution.note, !note.isEmpty {
-                                                Text(note)
-                                                    .font(.caption)
-                                                    .foregroundStyle(.secondary)
-                                            }
-                                        }
-                                        Spacer()
-                                        Button("Search") {
-                                            model.searchSubstitution(substitution)
-                                        }
-                                        .buttonStyle(.bordered)
-                                    }
-                                    .padding(12)
-                                    .background(.background, in: RoundedRectangle(cornerRadius: 12))
-                                }
-                            }
+                        if let note = item.note, !note.isEmpty {
+                            Text(note)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
                 }
-                .padding(16)
+
+                if !item.substitutions.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(item.substitutions) { substitution in
+                                Button {
+                                    model.searchSubstitution(substitution)
+                                } label: {
+                                    Text(substitution.substituteFood?.name ?? "Alternative")
+                                        .font(.caption)
+                                        .lineLimit(1)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(.background, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(
+                                    "Search substitution \(substitution.substituteFood?.name ?? "Alternative")"
+                                )
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                }
             }
-            HStack(spacing: 12) {
-                Button("Done", systemImage: "stop.fill") {
-                    model.endShopping()
-                }
-                .buttonStyle(.borderless)
-                .disabled(model.isBusy || model.currentItem == nil)
-                Button("Skip it", systemImage: "forward.fill") {
-                    Task { await model.skipCurrentItem(reduceMotion: reduceMotion) }
-                }
-                .buttonStyle(.bordered)
-                .disabled(model.isBusy || model.currentItem == nil)
-                Spacer(minLength: 0)
-                Button("Got it", systemImage: "checkmark") {
-                    Task { await model.markCurrentItem(reduceMotion: reduceMotion) }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(model.isBusy || model.currentItem == nil)
-            }
-            .padding(16)
-            .background(.bar)
+
+            Text(model.statusMessage)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 }
 
