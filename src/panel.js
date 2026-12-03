@@ -8,6 +8,7 @@ import {
   shouldCelebrateCompletion,
 } from "./core.js";
 import {
+  deleteShoppingItem,
   getShoppingList,
   getShoppingLists,
   markShoppingItemChecked,
@@ -20,6 +21,7 @@ import { chooseRandomBackground, DEFAULT_BACKGROUND_THEME } from "./backgrounds.
 import { requestMealieOriginAccess } from "./permissions.js";
 import { navigateSearchTab } from "./search-tab.js";
 import { startCelebration } from "./celebration.js";
+import { completeShoppingSession } from "./shopping-completion.js";
 
 const background = chooseRandomBackground();
 const backgroundLayer = document.querySelector("#background-image");
@@ -65,12 +67,15 @@ const elements = {
   skipIt: document.querySelector("#skip-it"),
   done: document.querySelector("#done"),
   status: document.querySelector("#status"),
+  deleteConfirmation: document.querySelector("#delete-confirmation"),
+  deleteItemCount: document.querySelector("#delete-item-count"),
 };
 
 let settings;
 let items = [];
 let currentIndex = 0;
 let activeListId = "";
+let sessionCheckedItemIds = new Set();
 let busy = false;
 
 function setStatus(message, isError = false) {
@@ -214,6 +219,7 @@ async function startShopping() {
   setBusy(true);
   try {
     activeListId = "";
+    sessionCheckedItemIds = new Set();
     items = (await getShoppingList(settings, listId)).filter((item) => !item.checked);
     activeListId = listId;
     currentIndex = 0;
@@ -248,6 +254,42 @@ async function advanceItem() {
       setStatus("Shopping list complete. Nice work!");
       startCelebration(celebrationLayer, document, prefersReducedMotion);
     }
+    try {
+      const result = await completeShoppingSession({
+        completedNormally: true,
+        listItems: fullList,
+        sessionCheckedItemIds,
+        confirmDeletion: (itemsToDelete) => {
+          elements.deleteItemCount.textContent = itemsToDelete.length
+            ? `Delete ${itemsToDelete.length} item${itemsToDelete.length === 1 ? "" : "s"} checked during this session from Mealie?`
+            : "No items were checked during this session.";
+          elements.deleteConfirmation.returnValue = "";
+          elements.deleteConfirmation.showModal();
+          return new Promise((resolve) => {
+            elements.deleteConfirmation.addEventListener(
+              "close",
+              () => resolve(elements.deleteConfirmation.returnValue === "delete"),
+              { once: true },
+            );
+          });
+        },
+        deleteItem: (itemId) => deleteShoppingItem(settings, itemId),
+      });
+      if (result.deleted) {
+        setStatus(`Deleted ${result.deleted} checked item${result.deleted === 1 ? "" : "s"} from Mealie.`);
+      } else if (result.prompted && elements.deleteConfirmation.returnValue === "delete") {
+        setStatus("No checked items to delete.");
+      } else {
+        setStatus("Shopping session complete. Checked items were kept.");
+      }
+    } catch (error) {
+      setStatus(
+        `Couldn't delete all checked items. Some items may already have been deleted. ${error.message}`,
+        true,
+      );
+    } finally {
+      sessionCheckedItemIds = new Set();
+    }
     return;
   }
   renderCurrentItem();
@@ -260,6 +302,7 @@ async function markCurrentItem() {
   setBusy(true);
   try {
     await markShoppingItemChecked(settings, item.id, createCheckedItemUpdate(item));
+    sessionCheckedItemIds.add(item.id);
     setStatus("Item marked as checked in Mealie.");
     await advanceItem();
   } catch (error) {
@@ -284,6 +327,7 @@ function finishShopping() {
   items = [];
   currentIndex = 0;
   activeListId = "";
+  sessionCheckedItemIds = new Set();
   elements.currentItem.hidden = true;
   setStatus("Shopping session ended. Items you skipped remain unchecked.");
 }
