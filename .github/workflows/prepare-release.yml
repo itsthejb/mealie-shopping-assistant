@@ -1,0 +1,63 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Chrome-compatible release version (for example, 1.2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare:
+    name: Update manifest and open release PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Validate requested version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/release-validation.js validate-version "$RELEASE_VERSION"
+      - name: Create release branch and update manifest
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="release/$RELEASE_VERSION"
+          git switch -c "$branch"
+          node --input-type=module <<'EOF'
+          import { readFile, writeFile } from "node:fs/promises";
+
+          const version = process.env.RELEASE_VERSION;
+          const path = "manifest.json";
+          const manifest = JSON.parse(await readFile(path, "utf8"));
+          manifest.version = version;
+          await writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`);
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          if git diff --cached --quiet; then
+            echo "manifest.json already contains version $RELEASE_VERSION"
+            exit 0
+          fi
+          git diff --cached --check
+          git diff --cached --quiet || git commit -m "Prepare release $RELEASE_VERSION"
+          git push -u origin "$branch"
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo "A pull request for $branch already exists"
+          else
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "Prepare release $RELEASE_VERSION" \
+              --body "Updates manifest.json to release version $RELEASE_VERSION. Merge this PR, then publish a GitHub release with the exact tag $RELEASE_VERSION."
+          fi
