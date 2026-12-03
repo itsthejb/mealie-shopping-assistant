@@ -23,6 +23,7 @@ test("encodes search terms for both supported supermarket template formats", () 
 test("chooses contrasting text for dark and light label backgrounds", () => {
   assert.equal(getContrastingTextColor("rgb(24, 35, 48)", "rgb(255, 255, 255)"), "#fff");
   assert.equal(getContrastingTextColor("rgb(245, 220, 180)", "rgb(255, 255, 255)"), "#000");
+  assert.equal(getContrastingTextColor("rgb(88, 43, 240)", "color(srgb 0.88 0.88 0.88)"), "#fff");
 });
 
 test("composites translucent label colors over the default label background", () => {
@@ -31,7 +32,22 @@ test("composites translucent label colors over the default label background", ()
     "#fff",
   );
   assert.equal(getContrastingTextColor("rgb(100% 100% 100% / 80%)", "rgb(0, 0, 0)"), "#000");
+  assert.equal(
+    getContrastingTextColor(
+      "color(srgb 0.345098 0.168627 0.941176)",
+      "color(srgb 0.878431 0.878431 0.878431 / 1)",
+    ),
+    "#fff",
+  );
+  assert.equal(
+    getContrastingTextColor(
+      "color(srgb 0.345098 0.168627 0.941176 / 50%)",
+      "color(srgb 0.878431 0.878431 0.878431 / 100%)",
+    ),
+    "#000",
+  );
   assert.equal(getContrastingTextColor("not a color", "rgb(255, 255, 255)"), null);
+  assert.equal(getContrastingTextColor("rgb(88, 43, 240)", "color(display-p3 1 1 1)"), null);
 });
 
 test("rejects unsafe or ambiguous settings", () => {

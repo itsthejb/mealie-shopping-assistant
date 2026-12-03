@@ -46,31 +46,47 @@ export function createSearchUrl(template, query) {
   return template.replace(placeholder, encodeURIComponent(query));
 }
 
-function parseRgbColor(color) {
-  const match = color.match(/^rgba?\((.*)\)$/i);
-  if (!match) return null;
+function parseColorComponents(body, allowPercentages) {
+  const sections = body.split("/");
+  if (sections.length > 2) return null;
 
-  const body = match[1].trim();
-  const commaSyntax = body.includes(",");
-  const [channelText, alphaText] = commaSyntax ? [body, null] : body.split("/");
+  const channelText = sections[0].trim();
+  const commaSyntax = channelText.includes(",");
+  if (commaSyntax && sections.length > 1) return null;
   const values = commaSyntax
     ? channelText.split(",").map((value) => value.trim())
-    : channelText.trim().split(/\s+/);
-  if (values.length < 3 || values.length > 4 || body.split("/").length > 2) return null;
-  const channels = values.slice(0, 3).map((value) => {
-    const channel = value.trim();
-    const number = Number.parseFloat(channel);
-    return channel.endsWith("%") ? number * 2.55 : number;
-  });
-  const alphaValue = alphaText ?? (values.length === 4 ? values[3] : "1");
-  const alpha = alphaValue.trim().endsWith("%")
-    ? Number.parseFloat(alphaValue) / 100
-    : Number.parseFloat(alphaValue);
-  if (![...channels, alpha].every(Number.isFinite)) return null;
+    : channelText.split(/\s+/);
+  if (commaSyntax ? values.length < 3 || values.length > 4 : values.length !== 3) return null;
+  const channels = values.slice(0, 3);
+
+  const parseNumber = (value, percentageScale, allowPercentage = allowPercentages) => {
+    const match = value.match(/^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%)?$/i);
+    if (!match || (match[2] && !allowPercentage)) return null;
+    const number = Number(match[1]);
+    return Number.isFinite(number) ? number * (match[2] ? percentageScale : 1) : null;
+  };
+  const parsedChannels = channels.map((value) => parseNumber(value, 2.55));
+  const alphaText = commaSyntax ? values[3] : sections[1]?.trim();
+  const alpha = alphaText === undefined
+    ? 1
+    : parseNumber(alphaText, 0.01, true);
+  if (parsedChannels.some((channel) => channel === null) || alpha === null) return null;
+
   return {
-    channels: channels.map((channel) => Math.min(255, Math.max(0, channel))),
+    channels: parsedChannels.map((channel) => Math.min(255, Math.max(0, channel))),
     alpha: Math.min(1, Math.max(0, alpha)),
   };
+}
+
+function parseCssColor(color) {
+  const rgbMatch = color.match(/^rgba?\((.*)\)$/i);
+  if (rgbMatch) return parseColorComponents(rgbMatch[1].trim(), true);
+
+  const srgbMatch = color.match(/^color\(\s*srgb\s+(.+)\)$/i);
+  if (!srgbMatch) return null;
+  const parsed = parseColorComponents(srgbMatch[1].trim(), false);
+  if (!parsed) return null;
+  return { ...parsed, channels: parsed.channels.map((channel) => channel * 255) };
 }
 
 function compositeColor(foreground, background) {
@@ -89,8 +105,8 @@ function relativeLuminance(channels) {
 }
 
 export function getContrastingTextColor(backgroundColor, fallbackColor) {
-  const background = parseRgbColor(backgroundColor);
-  const fallback = parseRgbColor(fallbackColor);
+  const background = parseCssColor(backgroundColor);
+  const fallback = parseCssColor(fallbackColor);
   if (!background || !fallback) return null;
 
   const luminance = relativeLuminance(compositeColor(background, fallback));
