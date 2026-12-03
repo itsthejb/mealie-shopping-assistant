@@ -20,6 +20,9 @@ struct ContentView: View {
                         .tag(list.id)
                 }
             }
+            .refreshable {
+                await model.loadLists()
+            }
             .navigationTitle("Shopping Lists")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -29,6 +32,13 @@ struct ContentView: View {
                         Label("Refresh lists", systemImage: "arrow.clockwise")
                     }
                     .disabled(model.isBusy)
+                }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                    }
                 }
             }
         } detail: {
