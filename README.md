@@ -35,6 +35,17 @@ The API token and configuration are stored only in `chrome.storage.local`; the t
 
 Run the focused helper tests with `npm test`. No build step is needed; Chrome loads the extension's JavaScript modules directly.
 
+## Release
+
+Releases use a forward-going preparation flow; existing releases and tags are not rewritten.
+
+1. Run **Prepare release** from the repository's Actions tab and enter the next Chrome-compatible numeric version, such as `1.2.3`.
+2. The workflow validates the version and opens a pull request that updates `manifest.json`. Chrome versions may contain 1 to 4 dot-separated components and each component must be from 0 to 65535; do not use a `v` prefix.
+3. Review and merge the pull request into `main`, respecting the repository's normal branch protections.
+4. On `main`, publish a GitHub release with a plain tag exactly matching `manifest.json`'s `version` value, such as `1.2.3`.
+
+Publishing a release triggers **Validate published release**. It fails when the tag does not exactly match `manifest.json`, when the tag uses a `v` prefix, or when the manifest version is invalid. If validation fails, publish no replacement historical tag: use the mismatch message to correct the manifest and prepare a normal future release.
+
 ## Asset attribution
 
 The browser toolbar uses the bundled [32×32 Mealie favicon](https://github.com/mealie-recipes/mealie/blob/mealie-next/frontend/public/icons/favicon-32x32.png). The sidebar header uses the supplied transparent 512×512 version of the [Mealie maskable icon](https://github.com/mealie-recipes/mealie/blob/mealie-next/frontend/public/icons/android-chrome-maskable-512x512.png). The upstream repository is licensed under [AGPL-3.0](https://github.com/mealie-recipes/mealie/blob/mealie-next/LICENSE).
