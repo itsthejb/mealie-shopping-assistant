@@ -5,7 +5,7 @@ on:
     types: [published]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -16,8 +16,45 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.release.tag_name }}
-      - name: Validate tag and manifest
+      - name: Validate tag and app versions
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         working-directory: extension
         run: node scripts/release-validation.js validate-tag "$RELEASE_TAG"
+      - name: Package and verify Chrome extension
+        env:
+          ARCHIVE_PATH: ${{ runner.temp }}/mealie-shopping-assistant-${{ github.event.release.tag_name }}.zip
+        run: |
+          set -euo pipefail
+          (cd extension && zip -q -r "$ARCHIVE_PATH" manifest.json background.js panel.html panel.css src icons)
+          python3 - <<'PY'
+          import os
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          expected = {"manifest.json", "background.js", "panel.html", "panel.css"}
+          for directory in ("src", "icons"):
+              expected.update(
+                  str(path.relative_to("extension"))
+                  for path in Path("extension", directory).rglob("*")
+                  if path.is_file()
+              )
+
+          with zipfile.ZipFile(os.environ["ARCHIVE_PATH"]) as archive:
+              actual = {name for name in archive.namelist() if not name.endswith("/")}
+
+          if actual != expected:
+              print(f"Unexpected archive contents; missing={sorted(expected - actual)}, extra={sorted(actual - expected)}", file=sys.stderr)
+              sys.exit(1)
+          if "manifest.json" not in actual:
+              print("Archive must contain manifest.json at its root", file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified Chrome extension archive ({len(actual)} files).")
+          PY
+      - name: Upload Chrome extension ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          ARCHIVE_PATH: ${{ runner.temp }}/mealie-shopping-assistant-${{ github.event.release.tag_name }}.zip
+        run: gh release upload "$RELEASE_TAG" "$ARCHIVE_PATH" --clobber

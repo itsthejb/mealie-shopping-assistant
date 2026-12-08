@@ -24,13 +24,16 @@ The extension requests access only to the configured Mealie origin. It does not 
 
 Run `npm test` from the repository root to execute the extension tests. No build step is needed; Chrome loads its JavaScript modules directly from `extension/`.
 
-The existing extension release workflow is unchanged in behavior:
+The root `version.json` is the release-version source of truth. Its `version` value is shared by the Chrome extension and iOS app; Tuist reads it for iOS `MARKETING_VERSION`. The `build` value supplies the iOS `CURRENT_PROJECT_VERSION` and is maintained separately.
+
+To prepare a release:
 
 1. Run **Prepare release** from the repository's Actions tab and enter the next Chrome-compatible numeric version.
-2. Review and merge the generated release pull request, which updates `extension/manifest.json`.
-3. Publish a GitHub release whose plain tag exactly matches that manifest version.
+2. Review and merge the generated release pull request, which updates both `version.json` and `extension/manifest.json`.
+3. Publish a GitHub release whose plain tag exactly matches both versions; published-release validation rejects invalid Chrome versions, a `v` prefix, or any mismatch.
+4. Download the attached `mealie-shopping-assistant-<version>.zip`, extract it, and select the extracted folder containing the root `manifest.json` with Chrome's **Load unpacked** option. The archive contains only the extension runtime files.
 
-The preparation workflow validates versions containing 1 to 4 dot-separated numeric components, each from 0 to 65535, and release validation rejects a `v` prefix or any manifest/tag mismatch. iOS releases are manual; no iOS release automation is configured.
+The published-release workflow validates all versions, packages and checks the Chrome runtime archive, then attaches it to the release. The preparation workflow validates versions containing 1 to 4 dot-separated numeric components, each from 0 to 65535. iOS releases remain manual; there is no separate iOS release workflow.
 
 ## iOS app
 
