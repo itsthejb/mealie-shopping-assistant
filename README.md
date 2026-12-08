@@ -31,8 +31,9 @@ To prepare a release:
 1. Run **Prepare release** from the repository's Actions tab and enter the next Chrome-compatible numeric version.
 2. Review and merge the generated release pull request, which updates both `version.json` and `extension/manifest.json`.
 3. Publish a GitHub release whose plain tag exactly matches both versions; published-release validation rejects invalid Chrome versions, a `v` prefix, or any mismatch.
+4. Download the attached `mealie-shopping-assistant-<version>.zip`, extract it, and select the extracted folder containing the root `manifest.json` with Chrome's **Load unpacked** option. The archive contains only the extension runtime files.
 
-The preparation workflow validates versions containing 1 to 4 dot-separated numeric components, each from 0 to 65535. iOS releases remain manual; there is no separate iOS release workflow.
+The published-release workflow validates all versions, packages and checks the Chrome runtime archive, then attaches it to the release. The preparation workflow validates versions containing 1 to 4 dot-separated numeric components, each from 0 to 65535. iOS releases remain manual; there is no separate iOS release workflow.
 
 ## iOS app
 
