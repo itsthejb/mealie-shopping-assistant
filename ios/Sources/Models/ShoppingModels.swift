@@ -4,6 +4,67 @@ typealias ShoppingListSummary = Components.Schemas.ShoppingListSummary
 typealias ShoppingItem = Components.Schemas.ShoppingListItemOutOutput
 typealias FoodSubstitution = Components.Schemas.IngredientFoodSubstitution
 
+struct Supermarket: Codable, Identifiable, Equatable {
+    let id: String
+    var name: String
+    var searchURLTemplate: String
+
+    init(id: String = UUID().uuidString, name: String, searchURLTemplate: String) {
+        self.id = id
+        self.name = name
+        self.searchURLTemplate = searchURLTemplate
+    }
+}
+
+enum SupermarketPreferences {
+    private static let supermarketsKey = "supermarkets"
+    private static let selectedSupermarketIDKey = "lastSelectedSupermarketID"
+
+    static func load(from defaults: UserDefaults) throws -> [Supermarket] {
+        if let data = defaults.data(forKey: supermarketsKey) {
+            return try JSONDecoder().decode([Supermarket].self, from: data)
+        }
+
+        guard let name = defaults.string(forKey: "supermarketName"),
+              let searchURLTemplate = defaults.string(forKey: "searchURLTemplate"),
+              !name.isEmpty,
+              !searchURLTemplate.isEmpty else {
+            return []
+        }
+
+        let legacy = Supermarket(
+            id: "legacy-supermarket",
+            name: name,
+            searchURLTemplate: searchURLTemplate
+        )
+        try save([legacy], to: defaults)
+        return [legacy]
+    }
+
+    static func save(_ supermarkets: [Supermarket], to defaults: UserDefaults) throws {
+        defaults.set(try JSONEncoder().encode(supermarkets), forKey: supermarketsKey)
+    }
+
+    static func restoreSelection(from defaults: UserDefaults, supermarkets: [Supermarket]) -> String {
+        let savedID = defaults.string(forKey: selectedSupermarketIDKey)
+        if let savedID, supermarkets.contains(where: { $0.id == savedID }) {
+            return savedID
+        }
+
+        let fallbackID = supermarkets.first?.id ?? ""
+        saveSelection(fallbackID, to: defaults)
+        return fallbackID
+    }
+
+    static func saveSelection(_ id: String, to defaults: UserDefaults) {
+        if id.isEmpty {
+            defaults.removeObject(forKey: selectedSupermarketIDKey)
+        } else {
+            defaults.set(id, forKey: selectedSupermarketIDKey)
+        }
+    }
+}
+
 extension Components.Schemas.ShoppingListSummary: Identifiable {
     var displayName: String {
         guard let name, !name.isEmpty else { return "Untitled list" }
@@ -110,6 +171,8 @@ enum ShoppingSearchURL {
 enum ConfigurationError: LocalizedError {
     case invalidMealieURL
     case invalidSearchURL
+    case missingSupermarket
+    case missingSupermarketName
     case missingFields
 
     var errorDescription: String? {
@@ -118,8 +181,12 @@ enum ConfigurationError: LocalizedError {
             "Enter a valid Mealie URL using HTTP or HTTPS, without credentials."
         case .invalidSearchURL:
             "Enter a valid supermarket search URL with exactly one %s or {query} placeholder."
+        case .missingSupermarket:
+            "Choose a configured supermarket before starting."
+        case .missingSupermarketName:
+            "Enter a name for each configured supermarket, or remove the empty entry."
         case .missingFields:
-            "Enter the Mealie API key and a supermarket name."
+            "Enter the Mealie API key."
         }
     }
 }

@@ -73,6 +73,62 @@ test("rejects unsafe or ambiguous settings", () => {
   );
 });
 
+test("migrates a legacy supermarket setting into a stable one-entry collection", () => {
+  const settings = normalizeSettings({
+    mealieUrl: "https://mealie.example/",
+    apiToken: " token ",
+    supermarketName: " Ocado ",
+    searchUrlTemplate: "https://shop.example/search?q=%s",
+  });
+
+  assert.deepEqual(settings, {
+    mealieUrl: "https://mealie.example",
+    apiToken: "token",
+    supermarkets: [{
+      id: "legacy-supermarket",
+      name: "Ocado",
+      searchUrlTemplate: "https://shop.example/search?q=%s",
+    }],
+  });
+});
+
+test("normalizes multiple configured supermarkets and validates each search template", () => {
+  const settings = normalizeSettings({
+    mealieUrl: "https://mealie.example",
+    apiToken: "token",
+    supermarkets: [
+      { id: "market-a", name: "Ocado", searchUrlTemplate: "https://ocado.example/?q=%s" },
+      { id: "market-b", name: "Tesco", searchUrlTemplate: "https://tesco.example/search/{query}" },
+    ],
+  });
+
+  assert.deepEqual(settings.supermarkets.map(({ id, name }) => [id, name]), [
+    ["market-a", "Ocado"],
+    ["market-b", "Tesco"],
+  ]);
+  assert.throws(
+    () => normalizeSettings({
+      mealieUrl: "https://mealie.example",
+      apiToken: "token",
+      supermarkets: [
+        { id: "good", name: "Shop", searchUrlTemplate: "https://shop.example/?q=%s" },
+        { id: "bad", name: "Other", searchUrlTemplate: "javascript:alert(1)" },
+      ],
+    }),
+    /valid search URL/,
+  );
+});
+
+test("allows saving Mealie settings without supermarkets configured", () => {
+  const settings = normalizeSettings({
+    mealieUrl: "https://mealie.example",
+    apiToken: "token",
+    supermarkets: [],
+  });
+
+  assert.deepEqual(settings.supermarkets, []);
+});
+
 test("uses named Mealie substitutions and preserves item data when checking it", () => {
   const substitutions = getSubstitutions({
     food: {

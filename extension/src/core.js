@@ -1,4 +1,30 @@
-export function normalizeSettings({ mealieUrl, apiToken, supermarketName, searchUrlTemplate }) {
+function normalizeSupermarket(supermarket) {
+  const name = supermarket.name?.trim() || "";
+  const template = supermarket.searchUrlTemplate?.trim() || "";
+  const placeholderCount = (template.match(/\{query\}|%s/g) || []).length;
+  let searchUrl;
+  try {
+    searchUrl = new URL(template.replace(/\{query\}|%s/, "search-term"));
+  } catch {
+    throw new Error("Enter a valid search URL with a {query} or %s placeholder for each supermarket.");
+  }
+
+  if (!name) throw new Error("Enter a name for each configured supermarket.");
+  if (!["http:", "https:"].includes(searchUrl.protocol) || searchUrl.username || searchUrl.password) {
+    throw new Error("Enter a valid search URL for each supermarket.");
+  }
+  if (placeholderCount !== 1) {
+    throw new Error("Each supermarket search URL must have exactly one valid query placeholder.");
+  }
+
+  return {
+    id: supermarket.id || `supermarket-${crypto.randomUUID()}`,
+    name,
+    searchUrlTemplate: template,
+  };
+}
+
+export function normalizeSettings({ mealieUrl, apiToken, supermarkets, supermarketName, searchUrlTemplate }) {
   let baseUrl;
   try {
     baseUrl = new URL(mealieUrl.trim());
@@ -10,31 +36,26 @@ export function normalizeSettings({ mealieUrl, apiToken, supermarketName, search
     throw new Error("Mealie URL must use HTTP or HTTPS and must not contain credentials.");
   }
 
-  const template = searchUrlTemplate.trim();
-  const placeholderCount = (template.match(/\{query\}|%s/g) || []).length;
-  let searchUrl;
-  try {
-    searchUrl = new URL(template.replace(/\{query\}|%s/, "search-term"));
-  } catch {
-    throw new Error("Enter a valid supermarket search URL with a {query} or %s placeholder.");
-  }
-
   if (
-    !["http:", "https:"].includes(searchUrl.protocol) ||
-    searchUrl.username ||
-    searchUrl.password ||
-    placeholderCount !== 1 ||
-    !supermarketName.trim() ||
     !apiToken.trim()
   ) {
-    throw new Error("Enter a supermarket name, API token, and exactly one search placeholder.");
+    throw new Error("Enter a Mealie API token.");
   }
+
+  const configuredSupermarkets = Array.isArray(supermarkets)
+    ? supermarkets
+    : supermarketName?.trim() || searchUrlTemplate?.trim()
+      ? [{
+          id: "legacy-supermarket",
+          name: supermarketName,
+          searchUrlTemplate,
+        }]
+      : [];
 
   return {
     mealieUrl: baseUrl.origin + baseUrl.pathname.replace(/\/+$/, ""),
     apiToken: apiToken.trim(),
-    supermarketName: supermarketName.trim(),
-    searchUrlTemplate: template,
+    supermarkets: configuredSupermarkets.map(normalizeSupermarket),
   };
 }
 
