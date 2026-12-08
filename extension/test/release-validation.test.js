@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   validateChromeVersion,
-  validateReleaseTag,
+  validateReleaseVersions,
 } from "../scripts/release-validation.js";
 
 test("accepts Chrome-compatible numeric versions", () => {
@@ -17,9 +17,11 @@ test("rejects invalid Chrome manifest versions", () => {
   }
 });
 
-test("requires the published tag to exactly match manifest.json", () => {
-  assert.equal(validateReleaseTag("1.2.3", "1.2.3"), null);
-  assert.match(validateReleaseTag("v1.2.3", "1.2.3"), /must not use a "v" prefix/);
-  assert.match(validateReleaseTag("1.2.4", "1.2.3"), /does not match/);
-  assert.match(validateReleaseTag("1.2.3", "not-a-version"), /manifest.json version.*is invalid/);
+test("requires the published tag to match both app versions", () => {
+  assert.equal(validateReleaseVersions("1.2.3", "1.2.3", "1.2.3"), null);
+  assert.match(validateReleaseVersions("v1.2.3", "1.2.3", "1.2.3"), /release tag.*invalid/);
+  assert.match(validateReleaseVersions("1.2.4", "1.2.3", "1.2.4"), /does not match manifest.json/);
+  assert.match(validateReleaseVersions("1.2.3", "1.2.3", "1.2.4"), /does not match version.json/);
+  assert.match(validateReleaseVersions("1.2.3", "not-a-version", "1.2.3"), /manifest.json version.*is invalid/);
+  assert.match(validateReleaseVersions("1.2.3", "1.2.3", "1.2.3-beta"), /version.json version.*is invalid/);
 });

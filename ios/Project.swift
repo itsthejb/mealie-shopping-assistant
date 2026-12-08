@@ -1,4 +1,18 @@
 import ProjectDescription
+import Foundation
+
+struct SharedVersion: Decodable {
+    let version: String
+    let build: Int
+}
+
+let repositoryRoot = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+let sharedVersion = try JSONDecoder().decode(
+    SharedVersion.self,
+    from: Data(contentsOf: repositoryRoot.appendingPathComponent("version.json"))
+)
 
 let project = Project(
     name: "MealieShoppingAssistant",
@@ -47,7 +61,11 @@ let project = Project(
                 .package(product: "OpenAPIURLSession", type: .runtime),
                 .package(product: "HTTPTypes", type: .runtime),
                 .package(product: "OpenAPIGenerator", type: .plugin)
-            ]
+            ],
+            settings: .settings(base: [
+                "CURRENT_PROJECT_VERSION": .string("\(sharedVersion.build)"),
+                "MARKETING_VERSION": .string(sharedVersion.version)
+            ])
         ),
         .target(
             name: "MealieShoppingAssistantTests",
