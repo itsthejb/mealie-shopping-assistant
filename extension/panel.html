@@ -28,12 +28,12 @@
           <label for="api-token">Mealie API token</label>
           <input id="api-token" name="apiToken" type="password" autocomplete="off" required>
 
-          <label for="supermarket-name">Supermarket name</label>
-          <input id="supermarket-name" name="supermarketName" type="text" placeholder="Ocado" required>
-
-          <label for="search-template">Search URL template</label>
-          <input id="search-template" name="searchUrlTemplate" type="url" placeholder="https://www.ocado.com/search?q=%s" required>
-          <p class="hint">Use exactly one <code>%s</code> or <code>{query}</code> placeholder.</p>
+          <div class="section-title">
+            <h2>Supermarkets</h2>
+            <button id="add-supermarket" class="secondary" type="button">Add supermarket</button>
+          </div>
+          <div id="supermarket-editor" class="supermarket-editor"></div>
+          <p class="hint">Each search URL must contain exactly one <code>%s</code> or <code>{query}</code> placeholder.</p>
 
           <button type="submit">Save settings and connect</button>
         </form>
@@ -48,6 +48,11 @@
         <select id="list-select" disabled>
           <option value="">Save settings to load lists</option>
         </select>
+        <label for="supermarket-select">Choose a supermarket</label>
+        <select id="supermarket-select" disabled>
+          <option value="">Add a supermarket in Settings</option>
+        </select>
+        <button id="open-settings" class="secondary" type="button" hidden>Configure supermarkets in Settings</button>
         <button id="start-shopping" type="button" disabled>Start shopping</button>
       </section>
 

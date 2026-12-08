@@ -21,11 +21,27 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Supermarket") {
-                TextField("Supermarket name", text: $model.supermarketName)
-                TextField("Search URL with %s or {query}", text: $model.searchURLTemplate)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+            Section {
+                ForEach($model.supermarkets) { $supermarket in
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField("Supermarket name", text: $supermarket.name)
+                        TextField("Search URL with %s or {query}", text: $supermarket.searchURLTemplate)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        Button("Remove \(supermarket.name.isEmpty ? "supermarket" : supermarket.name)", role: .destructive) {
+                            model.removeSupermarket(id: supermarket.id)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Button("Add supermarket", systemImage: "plus") {
+                    model.addSupermarket()
+                }
+            } header: {
+                Text("Supermarkets")
+            } footer: {
+                Text("Use exactly one %s or {query} placeholder in each search URL. You can save without a supermarket, but shopping stays disabled until one is configured.")
             }
 
             Section {

@@ -5,10 +5,10 @@ import SwiftUI
 final class ShoppingViewModel: ObservableObject {
     @Published var mealieURL: String
     @Published var apiKey: String
-    @Published var supermarketName: String
-    @Published var searchURLTemplate: String
+    @Published var supermarkets: [Supermarket]
     @Published private(set) var lists: [ShoppingListSummary] = []
     @Published private(set) var selectedListID = ""
+    @Published private(set) var selectedSupermarketID = ""
     @Published private(set) var items: [ShoppingItem] = []
     @Published private(set) var currentIndex = 0
     @Published private(set) var searchURL: URL?
@@ -21,6 +21,7 @@ final class ShoppingViewModel: ObservableObject {
     private let defaults: UserDefaults
     private let keychain: KeychainStore
     private var activeListID = ""
+    private var activeSupermarket: Supermarket?
     private var sessionCheckedItemIDs = Set<String>()
     private var deletionCandidates: [ShoppingItem] = []
 
@@ -28,9 +29,20 @@ final class ShoppingViewModel: ObservableObject {
         self.defaults = defaults
         self.keychain = keychain
         mealieURL = defaults.string(forKey: "mealieURL") ?? ""
-        supermarketName = defaults.string(forKey: "supermarketName") ?? ""
-        searchURLTemplate = defaults.string(forKey: "searchURLTemplate") ?? ""
         selectedListID = defaults.string(forKey: "lastShoppingListID") ?? ""
+        var loadedSupermarkets: [Supermarket] = []
+        var supermarketLoadError: String?
+        do {
+            loadedSupermarkets = try SupermarketPreferences.load(from: defaults)
+        } catch {
+            supermarketLoadError = error.localizedDescription
+        }
+        supermarkets = loadedSupermarkets
+        selectedSupermarketID = SupermarketPreferences.restoreSelection(
+            from: defaults,
+            supermarkets: loadedSupermarkets
+        )
+        errorMessage = supermarketLoadError
         do {
             apiKey = try keychain.read() ?? ""
         } catch {
@@ -40,7 +52,15 @@ final class ShoppingViewModel: ObservableObject {
     }
 
     var isConfigured: Bool {
-        !mealieURL.isEmpty && !apiKey.isEmpty && !supermarketName.isEmpty && !searchURLTemplate.isEmpty
+        !mealieURL.isEmpty && !apiKey.isEmpty && !supermarkets.isEmpty
+    }
+
+    var selectedSupermarket: Supermarket? {
+        supermarkets.first { $0.id == selectedSupermarketID }
+    }
+
+    var shoppingSupermarket: Supermarket? {
+        activeSupermarket ?? selectedSupermarket
     }
 
     var isShopping: Bool {
@@ -77,21 +97,50 @@ final class ShoppingViewModel: ObservableObject {
         errorMessage = nil
     }
 
+    func addSupermarket() {
+        supermarkets.append(Supermarket(name: "", searchURLTemplate: ""))
+    }
+
+    func removeSupermarket(id: String) {
+        supermarkets.removeAll { $0.id == id }
+        if selectedSupermarketID == id {
+            selectedSupermarketID = SupermarketPreferences.restoreSelection(
+                from: defaults,
+                supermarkets: supermarkets
+            )
+        }
+    }
+
+    func selectSupermarket(_ id: String) {
+        guard supermarkets.contains(where: { $0.id == id }) else { return }
+        selectedSupermarketID = id
+        SupermarketPreferences.saveSelection(id, to: defaults)
+    }
+
     func saveSettings() async -> Bool {
         do {
             let baseURL = try validatedBaseURL(mealieURL)
-            guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  !supermarketName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw ConfigurationError.missingFields
             }
-            _ = try ShoppingSearchURL.make(template: searchURLTemplate, query: "test")
+            let cleanedSupermarkets = try supermarkets.map { supermarket in
+                let name = supermarket.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                let template = supermarket.searchURLTemplate.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty else {
+                    throw ConfigurationError.missingSupermarketName
+                }
+                _ = try ShoppingSearchURL.make(template: template, query: "test")
+                return Supermarket(id: supermarket.id, name: name, searchURLTemplate: template)
+            }
             try keychain.save(apiKey.trimmingCharacters(in: .whitespacesAndNewlines))
             mealieURL = baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            supermarketName = supermarketName.trimmingCharacters(in: .whitespacesAndNewlines)
-            searchURLTemplate = searchURLTemplate.trimmingCharacters(in: .whitespacesAndNewlines)
+            supermarkets = cleanedSupermarkets
             defaults.set(mealieURL, forKey: "mealieURL")
-            defaults.set(supermarketName, forKey: "supermarketName")
-            defaults.set(searchURLTemplate, forKey: "searchURLTemplate")
+            try SupermarketPreferences.save(cleanedSupermarkets, to: defaults)
+            selectedSupermarketID = SupermarketPreferences.restoreSelection(
+                from: defaults,
+                supermarkets: cleanedSupermarkets
+            )
             errorMessage = nil
             statusMessage = "Settings saved securely."
             await loadLists()
@@ -132,6 +181,10 @@ final class ShoppingViewModel: ObservableObject {
             statusMessage = "Choose a shopping list first."
             return
         }
+        guard let supermarket = selectedSupermarket else {
+            statusMessage = "Add a supermarket in Settings before starting."
+            return
+        }
         isBusy = true
         defer { isBusy = false }
         do {
@@ -142,12 +195,14 @@ final class ShoppingViewModel: ObservableObject {
             errorMessage = nil
             guard let item = currentItem else {
                 activeListID = ""
+                activeSupermarket = nil
                 searchURL = nil
                 statusMessage = "No unchecked items remain on this list."
                 return
             }
             activeListID = selectedListID
-            statusMessage = "Searching \(supermarketName). Choose and add products yourself."
+            activeSupermarket = supermarket
+            statusMessage = "Searching \(supermarket.name). Choose and add products yourself."
             try search(item.ingredientName)
         } catch {
             errorMessage = error.localizedDescription
@@ -179,7 +234,7 @@ final class ShoppingViewModel: ObservableObject {
         guard let name = substitution.substituteFood?.name else { return }
         do {
             try search(name)
-            statusMessage = "Searching for \(name). Choose and add products yourself."
+            statusMessage = "Searching for \(name) at \(shoppingSupermarket?.name ?? "the supermarket")."
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -217,6 +272,7 @@ final class ShoppingViewModel: ObservableObject {
         items.removeAll()
         currentIndex = 0
         activeListID = ""
+        activeSupermarket = nil
         sessionCheckedItemIDs.removeAll()
         searchURL = nil
         statusMessage = "Shopping session ended. Skipped items remain unchecked."
@@ -227,7 +283,7 @@ final class ShoppingViewModel: ObservableObject {
         if currentIndex < items.count, let item = currentItem {
             do {
                 try search(item.ingredientName)
-                statusMessage = "Searching \(supermarketName). Choose and add products yourself."
+                statusMessage = "Searching \(shoppingSupermarket?.name ?? "the supermarket"). Choose and add products yourself."
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -239,6 +295,7 @@ final class ShoppingViewModel: ObservableObject {
         searchURL = nil
         let completedListID = activeListID
         activeListID = ""
+        activeSupermarket = nil
         guard !completedListID.isEmpty, let api = makeAPI() else { return }
         do {
             let fullList = try await api.shoppingList(id: completedListID)
@@ -261,7 +318,10 @@ final class ShoppingViewModel: ObservableObject {
     }
 
     private func search(_ query: String) throws {
-        searchURL = try ShoppingSearchURL.make(template: searchURLTemplate, query: query)
+        guard let supermarket = activeSupermarket ?? selectedSupermarket else {
+            throw ConfigurationError.missingSupermarket
+        }
+        searchURL = try ShoppingSearchURL.make(template: supermarket.searchURLTemplate, query: query)
     }
 
     private func makeAPI() -> MealieAPI? {

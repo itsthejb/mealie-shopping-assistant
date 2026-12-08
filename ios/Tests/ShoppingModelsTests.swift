@@ -61,6 +61,49 @@ final class ShoppingModelsTests: XCTestCase {
         XCTAssertEqual(food["description"] as? String, "Keep this field")
     }
 
+    func testLegacySupermarketSettingsMigrateToCollection() throws {
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set("Old Shop", forKey: "supermarketName")
+        defaults.set("https://shop.example/search?q=%s", forKey: "searchURLTemplate")
+
+        let supermarkets = try SupermarketPreferences.load(from: defaults)
+
+        XCTAssertEqual(supermarkets, [
+            Supermarket(
+                id: "legacy-supermarket",
+                name: "Old Shop",
+                searchURLTemplate: "https://shop.example/search?q=%s"
+            )
+        ])
+        XCTAssertNotNil(defaults.data(forKey: "supermarkets"))
+    }
+
+    func testSupermarketSelectionPersistsAndFallsBackToFirstConfigured() throws {
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let supermarkets = [
+            Supermarket(id: "market-a", name: "A", searchURLTemplate: "https://a.example/?q=%s"),
+            Supermarket(id: "market-b", name: "B", searchURLTemplate: "https://b.example/?q=%s")
+        ]
+        SupermarketPreferences.saveSelection("market-b", to: defaults)
+
+        XCTAssertEqual(
+            SupermarketPreferences.restoreSelection(from: defaults, supermarkets: supermarkets),
+            "market-b"
+        )
+
+        SupermarketPreferences.saveSelection("removed-market", to: defaults)
+        XCTAssertEqual(
+            SupermarketPreferences.restoreSelection(from: defaults, supermarkets: supermarkets),
+            "market-a"
+        )
+        XCTAssertEqual(defaults.string(forKey: "lastSelectedSupermarketID"), "market-a")
+        XCTAssertEqual(SupermarketPreferences.restoreSelection(from: defaults, supermarkets: []), "")
+    }
+
     func testShoppingListPreservesMealieTimestampFormats() throws {
         let timestamp = "2025-12-03T11:56:35.265377"
         let data = Data(#"{"id":"list","householdId":"household","groupId":"group","userId":"user","createdAt":"\#(timestamp)"}"#.utf8)

@@ -108,7 +108,7 @@ struct ShoppingDetailView: View {
     private var supermarketBrowser: some View {
         SupermarketWebView(url: model.searchURL)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityLabel("\(model.supermarketName) search results")
+            .accessibilityLabel("\(model.shoppingSupermarket?.name ?? "Supermarket") search results")
     }
 
     private var emptySelection: some View {
@@ -124,22 +124,46 @@ struct ShoppingDetailView: View {
     }
 
     private var readyToShop: some View {
-        ContentUnavailableView {
-            Label("Ready to shop", systemImage: "basket")
-        } description: {
-            Text("\(model.statusMessage) Unchecked ingredients are searched in the supermarket browser; you choose and add products yourself.")
-        } actions: {
-            Button {
-                Task { await model.startShopping() }
-            } label: {
-                if model.isBusy {
-                    ProgressView()
-                } else {
-                    Text("Start shopping")
+        VStack(spacing: 16) {
+            if model.supermarkets.isEmpty {
+                VStack(spacing: 8) {
+                    Label("No supermarkets configured", systemImage: "storefront")
+                        .foregroundStyle(.secondary)
+                    Button("Open Settings", action: showSettings)
+                        .buttonStyle(.bordered)
                 }
+            } else {
+                Picker(
+                    "Supermarket",
+                    selection: Binding(
+                        get: { model.selectedSupermarketID },
+                        set: { model.selectSupermarket($0) }
+                    )
+                ) {
+                    ForEach(model.supermarkets) { supermarket in
+                        Text(supermarket.name).tag(supermarket.id)
+                    }
+                }
+                .pickerStyle(.menu)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.isBusy || !model.isConfigured)
+
+            ContentUnavailableView {
+                Label("Ready to shop", systemImage: "basket")
+            } description: {
+                Text("\(model.statusMessage) Unchecked ingredients are searched in the supermarket browser; you choose and add products yourself.")
+            } actions: {
+                Button {
+                    Task { await model.startShopping() }
+                } label: {
+                    if model.isBusy {
+                        ProgressView()
+                    } else {
+                        Text("Start shopping")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.isBusy || !model.isConfigured || model.selectedSupermarket == nil)
+            }
         }
     }
 }

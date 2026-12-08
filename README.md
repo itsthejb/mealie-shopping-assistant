@@ -14,9 +14,9 @@ Both clients leave product selection, adding products to a cart, and purchasing 
 1. Download or clone this repository.
 2. In Chrome, open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
 3. Select the `extension/` folder.
-4. In the side panel, enter your Mealie base URL and API token, a supermarket name, and a search URL with exactly one `%s` or `{query}` placeholder. Save settings and grant access to the Mealie host when Chrome asks.
+4. In the side panel, enter your Mealie base URL and API token, then add one or more supermarkets with search URLs containing exactly one `%s` or `{query}` placeholder. Save settings and grant access to the Mealie host when Chrome asks.
 
-The extension remembers the last selected shopping list locally. **Start shopping** loads unchecked items and opens the supermarket search in a separate tab. **Got it** marks an item checked in Mealie and searches the next item; **Skip it** leaves it unchecked and moves on; **Done** ends the session. On normal completion, it offers to delete only items checked during that session.
+The extension remembers the last selected shopping list and supermarket locally. Choose the supermarket and shopping list before selecting **Start shopping**; if a saved supermarket is no longer configured, the first configured supermarket is selected. Start loads unchecked items and opens searches in a separate tab, reusing that tab for the session. **Got it** marks an item checked in Mealie and searches the next item; **Skip it** leaves it unchecked and moves on; **Done** ends the session. On normal completion, it offers to delete only items checked during that session. Existing single-supermarket settings are migrated automatically.
 
 The extension requests access only to the configured Mealie origin. It does not request supermarket host access and never selects or adds products to a cart.
 
@@ -41,11 +41,11 @@ tuist generate
 xcodebuild test -workspace MealieShoppingAssistant.xcworkspace -scheme MealieShoppingAssistant -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Generated Xcode projects, workspaces, and local build/cache output are ignored by Git. The app uses `URLSession` for Mealie's shopping-list API, stores its API key in Apple Keychain, and stores the Mealie URL, supermarket name/search URL, and last-used list in `UserDefaults`. Search results are displayed in an in-app WebKit view; users choose and add products themselves.
+Generated Xcode projects, workspaces, and local build/cache output are ignored by Git. The app uses `URLSession` for Mealie's shopping-list API, stores its API key in Apple Keychain, and stores the Mealie URL, configured supermarkets, last-used list, and last-selected supermarket in `UserDefaults`. Choose a configured supermarket on the shopping-list screen before selecting **Go Shopping**. If the saved supermarket has been removed, the first configured supermarket is selected. Existing single-supermarket settings are migrated automatically. Search results are displayed in an in-app WebKit view; users choose and add products themselves.
 
 ## Privacy
 
-The extension stores its configuration and token in local Chrome storage. The iOS app stores its token in Keychain and its non-secret preferences in `UserDefaults`. Both send the token only to the configured Mealie instance. Neither client automates supermarket interactions or makes purchases.
+The extension stores its configuration, supermarket search templates, and last-selected supermarket in local Chrome storage. The iOS app stores its token in Keychain and its supermarket configurations and selection in `UserDefaults`. Both send the token only to the configured Mealie instance. Neither client automates supermarket interactions or makes purchases.
 
 ## Asset attribution
 

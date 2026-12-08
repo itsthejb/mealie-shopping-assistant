@@ -146,6 +146,34 @@ form {
   margin-top: 12px;
 }
 
+.supermarket-editor {
+  display: grid;
+  gap: 10px;
+}
+
+.supermarket-entry {
+  display: grid;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.supermarket-entry label {
+  display: grid;
+  gap: 4px;
+}
+
+.supermarket-entry .section-title h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.supermarket-entry .remove-supermarket {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+
 label {
   font-weight: 600;
 }
