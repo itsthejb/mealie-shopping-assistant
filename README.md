@@ -26,6 +26,8 @@ Run `npm test` from the repository root to execute the extension tests. No build
 
 The root `version.json` is the release-version source of truth. Its `version` value is shared by the Chrome extension and iOS app; Tuist reads it for iOS `MARKETING_VERSION`. The `build` value supplies the iOS `CURRENT_PROJECT_VERSION` and is maintained separately.
 
+After a pull request is merged, Actions deletes its head branch only when it belongs to this repository. Fork branches, the default or base branch, and protected branches are left alone; the workflow does not check out pull request code.
+
 To prepare a release:
 
 1. Run **Prepare release** from the repository's Actions tab and enter the next Chrome-compatible numeric version.

@@ -1,0 +1,107 @@
+name: Delete merged pull request branch
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete-branch:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete merged pull request head branch
+        env:
+          API_URL: ${{ github.api_url }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node <<'NODE'
+          const {
+            API_URL,
+            BASE_REF,
+            BASE_REPOSITORY,
+            DEFAULT_BRANCH,
+            GH_TOKEN,
+            HEAD_REF,
+            HEAD_REPOSITORY,
+            REPOSITORY,
+          } = process.env;
+
+          if (HEAD_REPOSITORY !== REPOSITORY) {
+            console.log("Skipping branch deletion: the pull request head is from a fork or another repository.");
+            process.exit(0);
+          }
+
+          if (BASE_REPOSITORY !== REPOSITORY) {
+            console.log("Skipping branch deletion: the pull request base is not this repository.");
+            process.exit(0);
+          }
+
+          if (!HEAD_REF) {
+            throw new Error("Cannot delete the pull request head branch: its name is missing.");
+          }
+
+          if (!DEFAULT_BRANCH) {
+            throw new Error("Cannot safely delete the pull request head branch: the repository default branch is unknown.");
+          }
+
+          if (HEAD_REF === DEFAULT_BRANCH || HEAD_REF === BASE_REF) {
+            console.log(`Skipping branch deletion: '${HEAD_REF}' is the repository default or pull request base branch.`);
+            process.exit(0);
+          }
+
+          const apiRoot = API_URL.replace(/\/+$/, "");
+          const headers = {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${GH_TOKEN}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+          };
+
+          async function main() {
+            const branchUrl = `${apiRoot}/repos/${REPOSITORY}/branches/${encodeURIComponent(HEAD_REF)}`;
+            const branchResponse = await fetch(branchUrl, { headers });
+
+            if (branchResponse.status === 404) {
+              console.log(`Skipping branch deletion: head branch '${HEAD_REF}' is already absent.`);
+              return;
+            }
+            if (!branchResponse.ok) {
+              const details = await branchResponse.text();
+              throw new Error(`Could not inspect head branch '${HEAD_REF}' (${branchResponse.status}): ${details}`);
+            }
+
+            const branch = await branchResponse.json();
+            if (branch.protected) {
+              console.log(`Skipping branch deletion: head branch '${HEAD_REF}' is protected.`);
+              return;
+            }
+
+            const refUrl = `${apiRoot}/repos/${REPOSITORY}/git/refs/heads/${encodeURIComponent(HEAD_REF)}`;
+            const deleteResponse = await fetch(refUrl, { method: "DELETE", headers });
+
+            if (deleteResponse.status === 404) {
+              console.log(`Skipping branch deletion: head branch '${HEAD_REF}' was already deleted.`);
+              return;
+            }
+            if (!deleteResponse.ok) {
+              const details = await deleteResponse.text();
+              throw new Error(`Could not delete head branch '${HEAD_REF}' (${deleteResponse.status}): ${details}`);
+            }
+
+            console.log(`Deleted merged pull request head branch '${HEAD_REF}'.`);
+          }
+
+          main().catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
