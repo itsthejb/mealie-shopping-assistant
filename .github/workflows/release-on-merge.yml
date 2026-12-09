@@ -1,0 +1,70 @@
+name: Create draft release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/')
+    name: Tag release and attach extension ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout merged release commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - name: Validate merged release pull request and versions
+        env:
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          release_version="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; console.log(JSON.parse(readFileSync("version.json", "utf8")).version)')"
+          node extension/scripts/release-validation.js validate-merge \
+            "$release_version" "$PR_MERGED" "$PR_BASE_REF" "$PR_HEAD_REF" "$PR_TITLE"
+          (cd extension && node scripts/release-validation.js validate-tag "$release_version")
+          echo "RELEASE_VERSION=$release_version" >> "$GITHUB_ENV"
+      - name: Package and verify runtime extension files
+        run: python3 extension/scripts/package-release.py extension.zip
+      - name: Create release tag without replacing an existing tag
+        env:
+          RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
+          MERGE_COMMIT_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_VERSION" >/dev/null 2>&1
+          tag_status=$?
+          set -e
+          if [[ "$tag_status" -eq 0 ]]; then
+            echo "Tag $RELEASE_VERSION already exists; refusing to overwrite it." >&2
+            exit 1
+          elif [[ "$tag_status" -ne 2 ]]; then
+            echo "Could not safely check whether tag $RELEASE_VERSION exists." >&2
+            exit "$tag_status"
+          fi
+          git tag "$RELEASE_VERSION" "$MERGE_COMMIT_SHA"
+          git push origin "refs/tags/$RELEASE_VERSION"
+      - name: Create draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
+          MERGE_COMMIT_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -F tag_name="$RELEASE_VERSION" \
+            -F target_commitish="$MERGE_COMMIT_SHA" \
+            -F name="$RELEASE_VERSION" \
+            -F draft=true
+      - name: Attach extension ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
+        run: gh release upload "$RELEASE_VERSION" extension.zip

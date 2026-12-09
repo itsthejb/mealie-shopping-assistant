@@ -46,6 +46,23 @@ export function validateReleaseVersions(tag, manifestVersion, iosVersion) {
   return null;
 }
 
+export function validateReleasePreparationMerge({ merged, baseRef, headRef, title }, version) {
+  if (merged !== true) {
+    return "release preparation pull request is not merged";
+  }
+  if (baseRef !== "main") {
+    return `release preparation pull request targets "${baseRef}" instead of "main"`;
+  }
+  if (headRef !== `release/${version}`) {
+    return `release preparation branch "${headRef}" does not match "release/${version}"`;
+  }
+  if (title !== `Prepare release ${version}`) {
+    return `release preparation pull request title "${title}" does not match "Prepare release ${version}"`;
+  }
+
+  return null;
+}
+
 async function readManifestVersion(path = "manifest.json") {
   const manifest = JSON.parse(await readFile(path, "utf8"));
   return manifest.version;
@@ -75,8 +92,20 @@ async function main() {
     } else {
       console.log(`Release tag "${value}" matches manifest.json and version.json.`);
     }
+  } else if (command === "validate-merge") {
+    const [, , , version, merged, baseRef, headRef, title] = process.argv;
+    const error = validateReleasePreparationMerge({
+      merged: merged === "true",
+      baseRef,
+      headRef,
+      title,
+    }, version);
+    if (error) {
+      console.error(`Release preparation validation failed: ${error}`);
+      process.exitCode = 1;
+    }
   } else {
-    console.error("Usage: node scripts/release-validation.js validate-version <version> | validate-tag <tag>");
+    console.error("Usage: node scripts/release-validation.js validate-version <version> | validate-tag <tag> | validate-merge <version> <merged> <base-ref> <head-ref> <title>");
     process.exitCode = 2;
   }
 }

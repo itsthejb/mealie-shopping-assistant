@@ -64,5 +64,5 @@ jobs:
               --base main \
               --head "$branch" \
               --title "Prepare release $RELEASE_VERSION" \
-              --body "Updates version.json and extension/manifest.json to release version $RELEASE_VERSION. Merge this PR, then publish a GitHub release with the exact tag $RELEASE_VERSION."
+              --body "Updates version.json and extension/manifest.json to release version $RELEASE_VERSION. Merging this PR automatically creates the matching tag and a draft GitHub release with extension.zip attached."
           fi
