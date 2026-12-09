@@ -32,7 +32,7 @@ jobs:
           (cd extension && node scripts/release-validation.js validate-tag "$release_version")
           echo "RELEASE_VERSION=$release_version" >> "$GITHUB_ENV"
       - name: Package and verify runtime extension files
-        run: python3 extension/scripts/package-release.py extension.zip
+        run: python3 extension/scripts/package-release.py mealie-shopping-assistant.zip
       - name: Create release tag without replacing an existing tag
         env:
           RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
@@ -61,7 +61,7 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
             -F tag_name="$RELEASE_VERSION" \
             -F target_commitish="$MERGE_COMMIT_SHA" \
-            -F name="$RELEASE_VERSION" \
+            -F name="v${RELEASE_VERSION}" \
             -F draft=true
       - name: Attach extension ZIP
         env:
