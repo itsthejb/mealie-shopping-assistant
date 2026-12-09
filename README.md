@@ -1,5 +1,7 @@
 # Mealie Shopping Assistant
 
+[![Prepare release](https://img.shields.io/badge/Prepare%20release-Run%20workflow-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/itsthejb/mealie-shopping-assistant/actions/workflows/prepare-release.yml)
+
 Mealie Shopping Assistant has two independent clients for working through a Mealie shopping list:
 
 - **Chrome extension** (`extension/`): a side panel that opens supermarket searches in a separate tab.
