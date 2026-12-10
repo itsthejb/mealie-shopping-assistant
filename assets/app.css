@@ -13,6 +13,19 @@
   --shadow: 0 12px 32px rgb(23 36 31 / 12%);
 }
 
+.background-attribution {
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 0.35rem 1rem 0.65rem;
+  color: #53625a;
+  font-size: 0.67rem;
+  text-align: center;
+}
+
+.background-attribution a {
+  color: #244e3b;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -237,11 +250,41 @@ h3 {
 }
 
 .control-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
 }
 
+.control-panel::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background-color: #e9eee9;
+  background-position: center;
+  background-size: cover;
+  content: "";
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.control-panel.background-1::before {
+  background-image: url("https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80");
+}
+
+.control-panel.background-2::before {
+  background-image: url("https://images.unsplash.com/photo-1506617420156-8e4536971650?auto=format&fit=crop&w=1200&q=80");
+}
+
+.control-panel.background-3::before {
+  background-image: url("https://images.unsplash.com/photo-1543168256-418811576931?auto=format&fit=crop&w=1200&q=80");
+}
+
+.control-panel.background-4::before {
+  background-image: url("https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80");
+}
+
 .panel-header {
+  z-index: 1;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -261,6 +304,7 @@ h3 {
 }
 
 .panel-content {
+  z-index: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -580,6 +624,11 @@ dialog h2 {
     background: rgb(255 255 255 / 98%);
     box-shadow: 0 -12px 38px rgb(13 35 24 / 22%);
     padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .control-panel::before,
+  .background-attribution {
+    display: none;
   }
 
   .control-panel.expanded {

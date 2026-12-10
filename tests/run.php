@@ -38,6 +38,18 @@ $assert(
     normalizeMealieUrl('http://mealie.internal:9925/mealie/') === 'http://mealie.internal:9925/mealie',
     'Private HTTP Mealie hosts and base paths are supported.',
 );
+$assert(
+    normalizeMealieUrl('mealie.example.com') === 'https://mealie.example.com',
+    'A bare Mealie hostname defaults to HTTPS.',
+);
+$assert(
+    normalizeMealieUrl('mealie.internal:9925/mealie') === 'https://mealie.internal:9925/mealie',
+    'A bare private hostname with port and base path defaults to HTTPS.',
+);
+$assert(
+    normalizeMealieUrl('http://mealie.internal:9925') === 'http://mealie.internal:9925',
+    'An explicit HTTP scheme is preserved for private deployments.',
+);
 $throws(
     static fn () => normalizeMealieUrl('https://user:password@mealie.example'),
     'Mealie URLs cannot embed credentials.',
@@ -45,6 +57,10 @@ $throws(
 $throws(
     static fn () => normalizeMealieUrl('https://mealie.example/path?token=secret'),
     'Mealie URLs cannot contain query strings.',
+);
+$throws(
+    static fn () => normalizeMealieUrl('mealie.example:70000'),
+    'Mealie URLs reject out-of-range ports.',
 );
 
 $markets = normalizeSupermarkets([[
@@ -156,6 +172,17 @@ $manifest = json_decode(
 $assert(
     $manifest['display'] === 'standalone' && $manifest['scope'] === '/' && $manifest['start_url'] === '/',
     'PWA manifest is installable and scoped to the app root.',
+);
+$page = (string) file_get_contents(__DIR__ . '/../index.php');
+$assert(
+    strpos($page, 'for="supermarket-select"') < strpos($page, 'for="list-select"'),
+    'Supermarket selection appears before shopping-list selection.',
+);
+$assert(
+    str_contains($page, 'background-attribution')
+        && str_contains($page, 'images.unsplash.com')
+        && str_contains($page, "img-src 'self' data: https://images.unsplash.com"),
+    'The desktop Unsplash sidebar background is attributed and permitted by the image policy.',
 );
 foreach ($manifest['icons'] as $icon) {
     $iconBytes = file_get_contents(__DIR__ . '/..' . $icon['src']);

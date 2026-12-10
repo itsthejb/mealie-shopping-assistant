@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src http: https:");
+header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://images.unsplash.com; connect-src 'self'; frame-src http: https:");
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -55,7 +55,8 @@ header('Cache-Control: no-cache');
             <summary>Settings</summary>
             <form id="settings-form">
               <label for="mealie-url">Mealie URL</label>
-              <input id="mealie-url" name="mealieUrl" type="url" inputmode="url" placeholder="https://mealie.example.com" autocomplete="url" required>
+              <input id="mealie-url" name="mealieUrl" type="text" inputmode="url" placeholder="mealie.example.com or https://mealie.example.com" autocomplete="url" required>
+              <p class="hint">Enter a hostname to use HTTPS, or include http:// or https:// for a full URL.</p>
 
               <label for="api-token">Mealie API token</label>
               <input id="api-token" name="apiToken" type="password" autocomplete="new-password" placeholder="Stored securely in this session">
@@ -76,13 +77,13 @@ header('Cache-Control: no-cache');
               <h3 id="list-heading">Shopping list</h3>
               <button id="refresh-lists" class="secondary" type="button" disabled>Refresh</button>
             </div>
-            <label for="list-select">Choose a list</label>
-            <select id="list-select" disabled>
-              <option value="">Configure Mealie to load lists</option>
-            </select>
             <label for="supermarket-select">Choose a supermarket</label>
             <select id="supermarket-select" disabled>
               <option value="">Add a supermarket in Settings</option>
+            </select>
+            <label for="list-select">Choose a list</label>
+            <select id="list-select" disabled>
+              <option value="">Configure Mealie to load lists</option>
             </select>
             <button id="start-shopping" type="button" disabled>Start shopping</button>
           </section>
@@ -109,6 +110,11 @@ header('Cache-Control: no-cache');
 
           <p id="status" role="status" aria-live="polite">Configure Mealie to get started.</p>
         </div>
+        <footer id="background-attribution" class="background-attribution">
+          Desktop background theme: supermarket, food. Photos from
+          <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a> ·
+          <a id="background-source" href="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" target="_blank" rel="noopener noreferrer">Photo source</a>
+        </footer>
       </section>
     </main>
 

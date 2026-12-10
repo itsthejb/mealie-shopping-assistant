@@ -33,6 +33,7 @@ const elements = {
   celebrationLayer: $("#celebration-layer"),
   controlPanel: $("#control-panel"),
   expandPanel: $("#expand-panel"),
+  backgroundSource: $("#background-source"),
 };
 
 const state = {
@@ -47,6 +48,19 @@ const state = {
   sessionCheckedIds: new Set(),
   busy: false,
 };
+
+const DESKTOP_BACKGROUNDS = [
+  "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1506617420156-8e4536971650?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1543168256-418811576931?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80",
+];
+
+function chooseDesktopBackground() {
+  const index = Math.floor(Math.random() * DESKTOP_BACKGROUNDS.length);
+  elements.controlPanel.classList.add(`background-${index + 1}`);
+  elements.backgroundSource.href = DESKTOP_BACKGROUNDS[index];
+}
 
 function setStatus(message, isError = false) {
   elements.status.textContent = message;
@@ -603,6 +617,7 @@ elements.celebrationLayer.addEventListener("animationend", (event) => {
 });
 
 async function initialize() {
+  chooseDesktopBackground();
   try {
     const session = await api("session");
     state.csrfToken = session.csrfToken;

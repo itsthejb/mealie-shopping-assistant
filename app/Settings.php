@@ -9,18 +9,23 @@ use InvalidArgumentException;
 function normalizeMealieUrl(string $value): string
 {
     $value = trim($value);
+    if ($value !== '' && !preg_match('/^[a-z][a-z0-9+.-]*:\/\//i', $value)) {
+        $value = 'https://' . $value;
+    }
+
     $parts = parse_url($value);
     if (
         $parts === false
         || !filter_var($value, FILTER_VALIDATE_URL)
         || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
         || empty($parts['host'])
+        || (isset($parts['port']) && ($parts['port'] < 1 || $parts['port'] > 65535))
         || isset($parts['user'])
         || isset($parts['pass'])
         || isset($parts['query'])
         || isset($parts['fragment'])
     ) {
-        throw new InvalidArgumentException('Enter an HTTP or HTTPS Mealie URL without credentials, query, or fragment.');
+        throw new InvalidArgumentException('Enter a Mealie hostname or HTTP(S) URL without credentials, query, or fragment.');
     }
 
     $scheme = strtolower($parts['scheme']);

@@ -46,9 +46,18 @@ self.addEventListener("fetch", (event) => {
   if (!isAppDocument && !isStaticAsset) return;
 
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(request);
-    }),
+    fetch(request, { cache: "no-cache" })
+      .then((response) => {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        throw new Error("The app shell is not available offline.");
+      }),
   );
 });

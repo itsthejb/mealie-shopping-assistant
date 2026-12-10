@@ -20,13 +20,15 @@ location ~ ^/(app|tests|scripts|\.git|\.github)(/|$) { deny all; }
 location ~ /\. { deny all; }
 ```
 
-Open the deployed site and choose **Settings**. Enter the Mealie base URL, a Mealie API token, and any number of supermarkets. Each supermarket search URL must contain exactly one `%s` or `{query}` placeholder, for example `https://shop.example/search?q=%s`. Select a list and supermarket, then choose **Start shopping**. The app remembers the last choices in your browser session and preselects the only available list or the first configured supermarket when no previous choice is available.
+Open the deployed site and choose **Settings**. Enter the Mealie hostname (for example, `mealie.example.com`) or a full URL. A hostname defaults to HTTPS; include `http://` or `https://` explicitly when needed, such as for an HTTP-only private-network instance. Add a Mealie API token and any number of supermarkets. Each supermarket search URL must contain exactly one `%s` or `{query}` placeholder, for example `https://shop.example/search?q=%s`. Select a supermarket and shopping list, then choose **Start shopping**. The app remembers the last choices in your browser session and preselects the only available list or the first configured supermarket when no previous choice is available.
 
 Unchecked items are searched by ingredient name, with Mealie substitutions available as alternate searches. **Got it** checks the item in Mealie and advances; **Skip it** leaves it unchecked. Finishing the entire list asks whether to delete items checked during this session; canceling keeps them. **Done** ends early without a deletion prompt. The app never selects products, manages a supermarket cart, or makes purchases.
 
-The supermarket is shown in an embedded browser context where that site allows framing. Some supermarkets send `X-Frame-Options` or Content Security Policy headers that prevent embedding; the app cannot bypass those browser protections. Use **Open supermarket separately** in that case; shopping controls remain available in the app.
+The supermarket is shown in an embedded browser context where that site allows framing. Some supermarkets send `X-Frame-Options` or Content Security Policy `frame-ancestors` rules that prevent embedding; the browser enforces the supermarket's policy, which this app cannot bypass. For example, Ocado's `frame-ancestors 'self' https://*.osp.tech` permits only pages from Ocado itself and matching `osp.tech` subdomains to frame its site. Only Ocado can authorize another embedding origin. Use **Open supermarket separately** instead; shopping controls remain available in the app.
 
-To install on a phone or desktop, open the HTTPS site in a supported browser and use its **Install app** or **Add to Home Screen** action. The manifest supplies install metadata and icons. The service worker caches only the app shell and static assets; Mealie API data, credentials, and supermarket pages are never cached.
+On desktop, the shopping-controls sidebar also uses a rotating selection of curated Unsplash supermarket and food photographs. The image source and Unsplash links are shown below the sidebar. This background is omitted on mobile to keep the shopping panel focused and light.
+
+To install on a phone or desktop, open the HTTPS site in a supported browser and use its **Install app** or **Add to Home Screen** action. The manifest supplies install metadata and icons. The service worker refreshes the app shell and static assets when online and uses its cache as an offline fallback; Mealie API data, credentials, Unsplash photos, and supermarket pages are never cached.
 
 ## Security and privacy
 
@@ -53,4 +55,4 @@ Deploy the PHP application with the repository root as the web server's document
 
 ## Asset attribution
 
-The PWA icon is the Mealie maskable icon from [Mealie](https://github.com/mealie-recipes/mealie/blob/mealie-next/frontend/public/icons/android-chrome-maskable-512x512.png). Mealie is licensed under [AGPL-3.0](https://github.com/mealie-recipes/mealie/blob/mealie-next/LICENSE).
+The PWA icon is the Mealie maskable icon from [Mealie](https://github.com/mealie-recipes/mealie/blob/mealie-next/frontend/public/icons/android-chrome-maskable-512x512.png). Desktop sidebar backgrounds are curated images served by [Unsplash](https://unsplash.com). Mealie is licensed under [AGPL-3.0](https://github.com/mealie-recipes/mealie/blob/mealie-next/LICENSE).
