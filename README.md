@@ -29,18 +29,16 @@ The app validates Mealie and supermarket URLs as HTTP(S) URLs without embedded c
 
 Each visitor's settings and last selections are isolated in their PHP session. Session storage and access to the site should be protected by the deployment. Do not expose this app publicly without trusted access controls.
 
-## Development and releases
+## Development
 
 Run the PHP test suite with:
 
 ```sh
 php tests/run.php
-find app public scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+find app public tests -name '*.php' -print0 | xargs -0 -n1 php -l
 ```
 
-GitHub Actions runs the same PHP checks on pull requests and pushes to `main`. The CI status-check name remains `Tests / npm test` to preserve the existing required branch-protection check; its job now runs the PHP 8.5 test suite rather than the retired JavaScript client tests.
-
-`VERSION` is the release version source. Run **Prepare release** from Actions with a numeric `major.minor.patch` or `major.minor.patch.build` version. The workflow opens a release-preparation PR; merging it creates a matching tag and draft GitHub release with `mealie-shopping-assistant.zip`, a deployable PHP web-app package. Review and publish the draft release. No Chrome-extension or iOS release process remains.
+Deploy the PHP application by configuring your web server's document root to `public/`; there are no app-specific release workflows or generated release bundles.
 
 ## Asset attribution
 
