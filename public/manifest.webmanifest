@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Mealie Shopping Assistant",
+  "short_name": "Mealie Shop",
+  "description": "Work through a Mealie shopping list beside your supermarket.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#edf2ef",
+  "theme_color": "#15362d",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

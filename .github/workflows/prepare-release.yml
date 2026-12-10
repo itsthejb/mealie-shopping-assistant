@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Chrome-compatible release version (for example, 1.2.3)
+        description: Numeric release version (for example, 1.2.3)
         required: true
         type: string
 
@@ -14,18 +14,24 @@ permissions:
 
 jobs:
   prepare:
-    name: Update release versions and open release PR
+    name: Update web app version and open release PR
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: main
+      - name: Set up PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: curl
+          coverage: none
       - name: Validate requested version
         env:
           RELEASE_VERSION: ${{ inputs.version }}
-        run: node extension/scripts/release-validation.js validate-version "$RELEASE_VERSION"
-      - name: Create release branch and update release versions
+        run: php scripts/release-validation.php validate-version "$RELEASE_VERSION"
+      - name: Create release branch and update version
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
@@ -33,29 +39,17 @@ jobs:
           set -euo pipefail
           branch="release/$RELEASE_VERSION"
           git switch -c "$branch"
-          node --input-type=module <<'EOF'
-          import { readFile, writeFile } from "node:fs/promises";
-
-          const version = process.env.RELEASE_VERSION;
-          const manifestPath = "extension/manifest.json";
-          const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-          manifest.version = version;
-          await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-
-          const versionPath = "version.json";
-          const sharedVersion = JSON.parse(await readFile(versionPath, "utf8"));
-          sharedVersion.version = version;
-          await writeFile(versionPath, `${JSON.stringify(sharedVersion, null, 2)}\n`);
-          EOF
+          printf '%s\n' "$RELEASE_VERSION" > VERSION
+          php tests/run.php
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add extension/manifest.json version.json
+          git add VERSION
           if git diff --cached --quiet; then
-            echo "Release version sources already contain $RELEASE_VERSION"
+            echo "VERSION already contains $RELEASE_VERSION"
             exit 0
           fi
           git diff --cached --check
-          git diff --cached --quiet || git commit -m "Prepare release $RELEASE_VERSION"
+          git commit -m "Prepare release $RELEASE_VERSION"
           git push -u origin "$branch"
           if gh pr view "$branch" --json number >/dev/null 2>&1; then
             echo "A pull request for $branch already exists"
@@ -64,5 +58,5 @@ jobs:
               --base main \
               --head "$branch" \
               --title "Prepare release $RELEASE_VERSION" \
-              --body "Updates version.json and extension/manifest.json to release version $RELEASE_VERSION. Merging this PR automatically creates the matching tag and a draft GitHub release with extension.zip attached."
+              --body "Updates VERSION to $RELEASE_VERSION for the PHP web app. Merging this PR creates a matching tag and draft release with mealie-shopping-assistant.zip."
           fi

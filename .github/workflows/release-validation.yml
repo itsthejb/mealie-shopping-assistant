@@ -9,15 +9,24 @@ permissions:
 
 jobs:
   validate:
-    name: Match release tag to manifest version
+    name: Match release tag to PHP app version
     runs-on: ubuntu-latest
     steps:
       - name: Checkout published tag
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.release.tag_name }}
-      - name: Validate tag and app versions
+      - name: Set up PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: curl
+          coverage: none
+      - name: Validate tag and app version
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        working-directory: extension
-        run: node scripts/release-validation.js validate-tag "$RELEASE_TAG"
+        run: php scripts/release-validation.php validate-tag "$RELEASE_TAG"
+      - name: Validate PHP app
+        run: |
+          find app public scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/run.php

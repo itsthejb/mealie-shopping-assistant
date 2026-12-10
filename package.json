@@ -1,7 +1,0 @@
-{
-  "name": "mealie-shopping-assistant",
-  "private": true,
-  "scripts": {
-    "test": "npm --prefix extension test"
-  }
-}

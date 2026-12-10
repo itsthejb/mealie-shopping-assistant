@@ -11,7 +11,7 @@ permissions:
 jobs:
   create-release:
     if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/')
-    name: Tag release and attach extension ZIP
+    name: Tag release and attach PHP app ZIP
     runs-on: ubuntu-latest
     env:
       RELEASE_ZIP_NAME: mealie-shopping-assistant.zip
@@ -20,7 +20,13 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
-      - name: Validate merged release pull request and versions
+      - name: Set up PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: curl
+          coverage: none
+      - name: Validate merged release pull request and app version
         env:
           PR_MERGED: ${{ github.event.pull_request.merged }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
@@ -28,13 +34,17 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
-          release_version="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; console.log(JSON.parse(readFileSync("version.json", "utf8")).version)')"
-          node extension/scripts/release-validation.js validate-merge \
+          release_version="$(cat VERSION)"
+          php scripts/release-validation.php validate-merge \
             "$release_version" "$PR_MERGED" "$PR_BASE_REF" "$PR_HEAD_REF" "$PR_TITLE"
-          (cd extension && node scripts/release-validation.js validate-tag "$release_version")
+          php scripts/release-validation.php validate-tag "$release_version"
+          find app public scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/run.php
           echo "RELEASE_VERSION=$release_version" >> "$GITHUB_ENV"
-      - name: Package and verify runtime extension files
-        run: python3 extension/scripts/package-release.py "$RELEASE_ZIP_NAME"
+      - name: Package and verify PHP web app
+        run: |
+          python3 scripts/package-release.py "$RELEASE_ZIP_NAME"
+          unzip -t "$RELEASE_ZIP_NAME"
       - name: Create release tag without replacing an existing tag
         env:
           RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
@@ -65,7 +75,7 @@ jobs:
             -F target_commitish="$MERGE_COMMIT_SHA" \
             -F name="v${RELEASE_VERSION}" \
             -F draft=true
-      - name: Attach extension ZIP
+      - name: Attach web app ZIP
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
