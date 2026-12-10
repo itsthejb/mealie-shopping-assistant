@@ -184,6 +184,13 @@ $assert(
         && str_contains($page, "img-src 'self' data: https://images.unsplash.com"),
     'The desktop Unsplash sidebar background is attributed and permitted by the image policy.',
 );
+$serviceWorker = (string) file_get_contents(__DIR__ . '/../sw.js');
+$assert(
+    str_contains($serviceWorker, 'fetch(request, { cache: "no-cache" })')
+        && str_contains($serviceWorker, 'url.pathname === "/api.php"')
+        && str_contains($serviceWorker, 'caches.match(request, { ignoreSearch: true })'),
+    'The service worker refreshes app resources online, supports cached fallback, and excludes API responses.',
+);
 foreach ($manifest['icons'] as $icon) {
     $iconBytes = file_get_contents(__DIR__ . '/..' . $icon['src']);
     $dimensions = is_string($iconBytes) && substr($iconBytes, 0, 8) === "\x89PNG\r\n\x1a\n"
