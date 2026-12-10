@@ -7,11 +7,18 @@ On desktop, the supermarket appears on the left and the full shopping controls o
 ## Requirements and installation
 
 - PHP 8.5 or later, with the `curl` extension enabled.
-- A web server configured to use this repository's `public/` directory as its document root and to execute PHP files.
+- A web server configured to use the repository root as its document root and to execute PHP files.
 - HTTPS for deployment and home-screen installation (except localhost). Protect the deployment behind trusted access and use a private deployment appropriate for the Mealie data it can access.
 - The PHP host must be able to connect to your Mealie instance. Self-hosted and private-network Mealie URLs are supported.
 
-For local development, run `php -S 127.0.0.1:8080 -t public` from the repository root and visit `http://127.0.0.1:8080`. The PHP built-in server is for development, not public deployment.
+For local development, run `php -S 127.0.0.1:8080` from the repository root and visit `http://127.0.0.1:8080`. The PHP built-in server is for development, not public deployment.
+
+The root `index.php` and `api.php` serve the app at the subdomain root. Protect source and repository metadata from direct web access: the included `.htaccess` denies requests to source/test directories and hidden files on Apache. For Nginx, add equivalent rules such as:
+
+```nginx
+location ~ ^/(app|tests|scripts|\.git|\.github)(/|$) { deny all; }
+location ~ /\. { deny all; }
+```
 
 Open the deployed site and choose **Settings**. Enter the Mealie base URL, a Mealie API token, and any number of supermarkets. Each supermarket search URL must contain exactly one `%s` or `{query}` placeholder, for example `https://shop.example/search?q=%s`. Select a list and supermarket, then choose **Start shopping**. The app remembers the last choices in your browser session and preselects the only available list or the first configured supermarket when no previous choice is available.
 
@@ -35,10 +42,14 @@ Run the PHP test suite with:
 
 ```sh
 php tests/run.php
-find app public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+php -l index.php
+php -l api.php
+find app tests -name '*.php' -print0 | xargs -0 -n1 php -l
 ```
 
-Deploy the PHP application by configuring your web server's document root to `public/`; there are no app-specific release workflows or generated release bundles.
+GitHub Actions runs the PHP 8.5 syntax checks and test suite for pull requests and pushes to `main` under the existing `npm test` required-check name.
+
+Deploy the PHP application with the repository root as the web server's document root; there are no app-specific release workflows or generated release bundles.
 
 ## Asset attribution
 

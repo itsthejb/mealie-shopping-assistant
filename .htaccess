@@ -1,0 +1,7 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(app|tests|scripts|\.github|\.git)(/|$) - [F,L]
+  RewriteRule (^|/)\. - [F,L]
+</IfModule>

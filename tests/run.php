@@ -148,7 +148,7 @@ $assert(
 );
 
 $manifest = json_decode(
-    (string) file_get_contents(__DIR__ . '/../public/manifest.webmanifest'),
+    (string) file_get_contents(__DIR__ . '/../manifest.webmanifest'),
     true,
     512,
     JSON_THROW_ON_ERROR,
@@ -158,7 +158,7 @@ $assert(
     'PWA manifest is installable and scoped to the app root.',
 );
 foreach ($manifest['icons'] as $icon) {
-    $iconBytes = file_get_contents(__DIR__ . '/../public' . $icon['src']);
+    $iconBytes = file_get_contents(__DIR__ . '/..' . $icon['src']);
     $dimensions = is_string($iconBytes) && substr($iconBytes, 0, 8) === "\x89PNG\r\n\x1a\n"
         ? unpack('Nwidth/Nheight', substr($iconBytes, 16, 8))
         : false;
