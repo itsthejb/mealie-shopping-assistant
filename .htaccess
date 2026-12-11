@@ -6,3 +6,11 @@ DirectoryIndex index.php
   RewriteRule ^(app|tests|scripts|\.github|\.git)(/|$) - [F,L]
   RewriteRule (^|/)\. - [F,L]
 </IfModule>
+
+<IfModule mod_headers.c>
+  Header onsuccess unset Content-Security-Policy
+  Header always unset Content-Security-Policy
+  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors https://jcrooke.cloudflareaccess.com https://framer.jcrooke.net; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://images.unsplash.com; connect-src 'self'; frame-src http: https:"
+  Header onsuccess unset X-Frame-Options
+  Header always unset X-Frame-Options
+</IfModule>

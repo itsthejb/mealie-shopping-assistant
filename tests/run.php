@@ -180,9 +180,17 @@ $assert(
 );
 $assert(
     str_contains($page, 'background-attribution')
-        && str_contains($page, 'images.unsplash.com')
-        && str_contains($page, "img-src 'self' data: https://images.unsplash.com"),
+        && str_contains((string) file_get_contents(__DIR__ . '/../.htaccess'), 'img-src \'self\' data: https://images.unsplash.com'),
     'The desktop Unsplash sidebar background is attributed and permitted by the image policy.',
+);
+$apacheConfig = (string) file_get_contents(__DIR__ . '/../.htaccess');
+$assert(
+    str_contains($apacheConfig, 'frame-ancestors https://jcrooke.cloudflareaccess.com https://framer.jcrooke.net')
+        && str_contains($apacheConfig, 'Header onsuccess unset Content-Security-Policy')
+        && str_contains($apacheConfig, 'Header always unset X-Frame-Options')
+        && !str_contains($page, 'frame-ancestors')
+        && !str_contains($page, 'X-Frame-Options'),
+    'Apache permits only the requested framing origins without conflicting PHP security headers.',
 );
 $serviceWorker = (string) file_get_contents(__DIR__ . '/../sw.js');
 $assert(

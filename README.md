@@ -13,7 +13,11 @@ On desktop, the supermarket appears on the left and the full shopping controls o
 
 For local development, run `php -S 127.0.0.1:8080` from the repository root and visit `http://127.0.0.1:8080`. The PHP built-in server is for development, not public deployment.
 
-The root `index.php` and `api.php` serve the app at the subdomain root. Protect source and repository metadata from direct web access: the included `.htaccess` denies requests to source/test directories and hidden files on Apache. For Nginx, add equivalent rules such as:
+The root `index.php` and `api.php` serve the app at the subdomain root. Protect source and repository metadata from direct web access: the included `.htaccess` denies requests to source/test directories and hidden files on Apache. Apache must have `mod_headers` enabled and allow `.htaccess` overrides for `FileInfo`, `Indexes`, and `Options` (for example, `AllowOverride FileInfo Indexes Options`).
+
+The Apache configuration also sets the app's Content Security Policy and allows it to be framed only by `https://jcrooke.cloudflareaccess.com` and `https://framer.jcrooke.net`. It removes `X-Frame-Options`, whose `DENY` or `SAMEORIGIN` values would conflict with the CSP allowlist. If a browser still reports another `frame-ancestors` policy, inspect the response headers from Apache and any reverse proxy/CDN: multiple CSP policies are all enforced, so a separate `frame-ancestors 'none'` header must also be removed at the layer adding it.
+
+For Nginx, add equivalent source-protection rules and configure the same CSP policy and removal of `X-Frame-Options` in the server configuration. Example source-protection rules:
 
 ```nginx
 location ~ ^/(app|tests|scripts|\.git|\.github)(/|$) { deny all; }
@@ -34,7 +38,7 @@ To install on a phone or desktop, open the HTTPS site in a supported browser and
 
 The Mealie API token is stored only in the server-side PHP session. It is not returned to frontend code, browser storage, logs, or supermarket sites. Use HTTPS for Mealie connections when available; the token is not encrypted in transit if you configure Mealie over HTTP. The session cookie is `HttpOnly`, `SameSite=Strict`, and `Secure` on HTTPS; saving settings rotates the session identifier. State-changing requests require both a same-origin `Origin`/`Referer` and a session CSRF token. Configure reverse proxies to set the PHP `HTTPS` server variable for TLS requests.
 
-The app validates Mealie and supermarket URLs as HTTP(S) URLs without embedded credentials. The server-side Mealie client maps only the list, list-item, check-item, and delete-item actions to fixed Mealie API paths; it is not an arbitrary URL proxy. Requests have connect/total timeouts, redirects are disabled, and responses are size-limited. Responses are rendered as text rather than HTML. The app's Content Security Policy allows frames only for HTTP(S) supermarket sites and prevents this app from being framed; it does not change a supermarket's framing policy.
+The app validates Mealie and supermarket URLs as HTTP(S) URLs without embedded credentials. The server-side Mealie client maps only the list, list-item, check-item, and delete-item actions to fixed Mealie API paths; it is not an arbitrary URL proxy. Requests have connect/total timeouts, redirects are disabled, and responses are size-limited. Responses are rendered as text rather than HTML. The app's Content Security Policy allows this app to be framed only by the two configured HTTPS parent origins above, and permits HTTP(S) supermarket frames. It does not change a supermarket's own framing policy.
 
 Each visitor's settings and last selections are isolated in their PHP session. Session storage and access to the site should be protected by the deployment. Do not expose this app publicly without trusted access controls.
 
