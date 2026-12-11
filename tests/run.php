@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../app/Settings.php';
-require_once __DIR__ . '/../app/Shopping.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use function MealieShopping\checkedItemUpdate;
 use function MealieShopping\checkedDuringSession;
@@ -61,6 +60,35 @@ $throws(
 $throws(
     static fn () => normalizeMealieUrl('mealie.example:70000'),
     'Mealie URLs reject out-of-range ports.',
+);
+$assert(
+    isSameOrigin([
+        'HTTP_HOST' => 'shopping.jcrooke.net',
+        'HTTP_X_FORWARDED_PROTO' => 'https',
+    ], 'https://shopping.jcrooke.net'),
+    'HTTPS same-origin requests pass when Apache receives Cloudflare or reverse-proxy forwarding.',
+);
+$assert(
+    isSameOrigin([
+        'HTTP_HOST' => 'shopping.jcrooke.net',
+        'HTTP_CF_VISITOR' => '{"scheme":"https"}',
+        'HTTP_X_FORWARDED_PORT' => '443',
+    ], 'https://shopping.jcrooke.net'),
+    'Cloudflare CF-Visitor HTTPS metadata is accepted.',
+);
+$assert(
+    !isSameOrigin([
+        'HTTP_HOST' => 'shopping.jcrooke.net',
+        'HTTP_X_FORWARDED_PROTO' => 'https',
+    ], 'https://attacker.example'),
+    'A forwarded HTTPS request is not accepted across an attacker host.',
+);
+$assert(
+    !isSameOrigin([
+        'HTTP_HOST' => 'shopping.jcrooke.net',
+        'HTTP_X_FORWARDED_PROTO' => 'https',
+    ], 'http://shopping.jcrooke.net'),
+    'The origin scheme must match the externally forwarded HTTPS scheme.',
 );
 
 $markets = normalizeSupermarkets([[

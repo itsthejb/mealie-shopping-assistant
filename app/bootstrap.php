@@ -28,7 +28,94 @@ function startSecureSession(): void
 
 function isHttpsRequest(): bool
 {
-    return isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off';
+    return isHttpsServer($_SERVER);
+}
+
+/**
+ * @param array<string, mixed> $server
+ */
+function isHttpsServer(array $server): bool
+{
+    if (isset($server['HTTPS']) && $server['HTTPS'] !== '' && strtolower((string) $server['HTTPS']) !== 'off') {
+        return true;
+    }
+
+    $forwardedProto = trim((string) ($server['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    $forwardedProtoValue = strtok($forwardedProto, ',');
+    if (is_string($forwardedProtoValue) && strtolower(trim($forwardedProtoValue)) === 'https') {
+        return true;
+    }
+    if (strtolower(trim((string) ($server['HTTP_X_FORWARDED_SSL'] ?? ''))) === 'on') {
+        return true;
+    }
+
+    $forwarded = (string) ($server['HTTP_FORWARDED'] ?? '');
+    if (preg_match('/(?:^|[;,]\s*)proto\s*=\s*"?https"?/i', $forwarded) === 1) {
+        return true;
+    }
+
+    $cfVisitor = (string) ($server['HTTP_CF_VISITOR'] ?? '');
+    try {
+        $visitor = json_decode($cfVisitor, true, 8, JSON_THROW_ON_ERROR);
+        if (is_array($visitor) && strtolower((string) ($visitor['scheme'] ?? '')) === 'https') {
+            return true;
+        }
+    } catch (JsonException) {
+        // Ignore malformed proxy metadata and use direct request TLS state.
+    }
+
+    return false;
+}
+
+/**
+ * @param array<string, mixed> $server
+ */
+function isSameOrigin(array $server, string $origin): bool
+{
+    $originParts = parse_url(trim($origin));
+    if (
+        !is_array($originParts)
+        || !isset($originParts['scheme'], $originParts['host'])
+        || isset($originParts['user'], $originParts['pass'], $originParts['query'], $originParts['fragment'])
+        || isset($originParts['path']) && trim((string) $originParts['path']) !== ''
+    ) {
+        return false;
+    }
+
+    $scheme = strtolower((string) $originParts['scheme']);
+    if (!in_array($scheme, ['http', 'https'], true)) {
+        return false;
+    }
+    $expectedScheme = isHttpsServer($server) ? 'https' : 'http';
+    if ($scheme !== $expectedScheme) {
+        return false;
+    }
+
+    $hostHeader = trim((string) ($server['HTTP_HOST'] ?? ''));
+    $forwardedHost = trim((string) ($server['HTTP_X_FORWARDED_HOST'] ?? ''));
+    if ($forwardedHost !== '' && isHttpsServer($server)) {
+        $hostHeader = strtok($forwardedHost, ',') ?: $hostHeader;
+    }
+    $hostParts = parse_url('//' . $hostHeader);
+    if (!is_array($hostParts) || empty($hostParts['host'])) {
+        return false;
+    }
+
+    $originHost = strtolower((string) $originParts['host']);
+    $requestHost = strtolower((string) $hostParts['host']);
+    if ($originHost !== $requestHost) {
+        return false;
+    }
+
+    $forwardedPort = trim((string) ($server['HTTP_X_FORWARDED_PORT'] ?? ''));
+    $publicPort = $forwardedPort !== ''
+        ? (int) strtok($forwardedPort, ',')
+        : (isset($hostParts['port']) ? (int) $hostParts['port'] : ($scheme === 'https' ? 443 : 80));
+    $originPort = isset($originParts['port'])
+        ? (int) $originParts['port']
+        : ($scheme === 'https' ? 443 : 80);
+
+    return $publicPort === $originPort;
 }
 
 function sendJson(mixed $payload, int $status = 200): never
@@ -60,16 +147,7 @@ function requireSameOriginAndCsrf(): void
         }
     }
 
-    $expectedScheme = isHttpsRequest() ? 'https' : 'http';
-    $expectedHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
-    $originParts = parse_url($origin);
-    if (
-        !is_array($originParts)
-        || strtolower((string) ($originParts['scheme'] ?? '')) !== $expectedScheme
-        || strtolower((string) ($originParts['host'] ?? '')) !== strtolower((string) (parse_url('//' . $expectedHost, PHP_URL_HOST) ?: ''))
-        || (int) ($originParts['port'] ?? ($expectedScheme === 'https' ? 443 : 80))
-            !== (int) (parse_url('//' . $expectedHost, PHP_URL_PORT) ?? ($expectedScheme === 'https' ? 443 : 80))
-    ) {
+    if (!isSameOrigin($_SERVER, (string) $origin)) {
         sendJson(['error' => 'Cross-origin request rejected.'], 403);
     }
 
