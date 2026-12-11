@@ -1,58 +1,64 @@
 # Mealie Shopping Assistant
 
-[![Prepare release](https://img.shields.io/badge/Prepare%20release-Run%20workflow-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/itsthejb/mealie-shopping-assistant/actions/workflows/prepare-release.yml)
+Mealie Shopping Assistant is one responsive, installable web app for working through Mealie shopping lists beside a supermarket. It replaces the former Chrome extension and iOS app; their separate clients and release paths have been retired.
 
-Mealie Shopping Assistant has two independent clients for working through a Mealie shopping list:
+On desktop, the supermarket appears on the left and the full shopping controls on the right. On portrait phones, the supermarket uses the upper viewport and the controls stay in a scrollable, expandable panel anchored at the bottom, with safe-area spacing for device edges and the on-screen keyboard. The app uses PHP and browser-native HTML, CSS, and JavaScript; there are no runtime JavaScript or PHP package dependencies.
 
-- **Chrome extension** (`extension/`): a side panel that opens supermarket searches in a separate tab.
-- **iOS app** (`ios/`): a SwiftUI app that shows the shopping controls beside an in-app supermarket browser.
+## Requirements and installation
 
-Both clients leave product selection, adding products to a cart, and purchasing to you. Neither automates a supermarket cart.
+- PHP 8.5 or later, with the `curl` extension enabled.
+- A web server configured to use the repository root as its document root and to execute PHP files.
+- HTTPS for deployment and home-screen installation (except localhost). Protect the deployment behind trusted access and use a private deployment appropriate for the Mealie data it can access.
+- The PHP host must be able to connect to your Mealie instance. Self-hosted and private-network Mealie URLs are supported.
 
-## Chrome extension
+For local development, run `php -S 127.0.0.1:8080` from the repository root and visit `http://127.0.0.1:8080`. The PHP built-in server is for development, not public deployment.
 
-### Install and configure
+The root `index.php` and `api.php` serve the app at the subdomain root. Protect source and repository metadata from direct web access: the included `.htaccess` denies requests to source/test directories and hidden files on Apache. Apache must have `mod_headers` enabled and allow `.htaccess` overrides for `FileInfo`, `Indexes`, and `Options` (for example, `AllowOverride FileInfo Indexes Options`).
 
-1. Download or clone this repository.
-2. In Chrome, open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
-3. Select the `extension/` folder.
-4. In the side panel, enter your Mealie base URL and API token, then add one or more supermarkets with search URLs containing exactly one `%s` or `{query}` placeholder. Save settings and grant access to the Mealie host when Chrome asks.
+The Apache configuration also sets the app's Content Security Policy and allows it to be framed only by `https://jcrooke.cloudflareaccess.com` and `https://framer.jcrooke.net`. It removes `X-Frame-Options`, whose `DENY` or `SAMEORIGIN` values would conflict with the CSP allowlist. If a browser still reports another `frame-ancestors` policy, inspect the response headers from Apache and any reverse proxy/CDN: multiple CSP policies are all enforced, so a separate `frame-ancestors 'none'` header must also be removed at the layer adding it.
 
-The extension remembers the last selected shopping list and supermarket locally. Choose the supermarket and shopping list before selecting **Start shopping**; if a saved supermarket is no longer configured, the first configured supermarket is selected. Start loads unchecked items and opens searches in a separate tab, reusing that tab for the session. **Got it** marks an item checked in Mealie and searches the next item; **Skip it** leaves it unchecked and moves on; **Done** ends the session. On normal completion, it offers to delete only items checked during that session. Existing single-supermarket settings are migrated automatically.
+For Nginx, add equivalent source-protection rules and configure the same CSP policy and removal of `X-Frame-Options` in the server configuration. Example source-protection rules:
 
-The extension requests access only to the configured Mealie origin. It does not request supermarket host access and never selects or adds products to a cart.
-
-### Development and release
-
-Run `npm test` from the repository root to execute the extension tests. No build step is needed; Chrome loads its JavaScript modules directly from `extension/`.
-
-The root `version.json` is the release-version source of truth. Its `version` value is shared by the Chrome extension and iOS app; Tuist reads it for iOS `MARKETING_VERSION`. The `build` value supplies the iOS `CURRENT_PROJECT_VERSION` and is maintained separately.
-
-To prepare a release:
-
-1. Run **Prepare release** from the repository's Actions tab and enter the next Chrome-compatible numeric version.
-2. Review and merge the generated release pull request, which updates both `version.json` and `extension/manifest.json`.
-3. Merging the release PR automatically creates the matching version tag and a draft GitHub release, then attaches `extension.zip`.
-4. Review and publish the draft release. Published-release validation checks that the tag, extension manifest, and shared iOS version match and are Chrome-valid.
-5. To install, download `extension.zip`, extract it, and select the extracted folder containing `manifest.json` with Chrome's **Load unpacked** option. The ZIP contains only extension runtime files, placed directly at its root.
-
-The release preparation workflow validates versions containing 1 to 4 dot-separated numeric components, each from 0 to 65535. A release PR must target `main` and use the generated `release/<version>` branch and matching title. The release workflow refuses to replace an existing tag or release. iOS releases remain manual; there is no separate iOS release workflow.
-
-## iOS app
-
-The app is managed by [Tuist](https://tuist.io/) and uses Apple's [Swift OpenAPI Generator](https://github.com/apple/swift-openapi-generator) with the Mealie API specification at `ios/Specs/openapi.json`. The generator input is normalized from that source spec because the generator currently does not support `null` branches in `anyOf` and Mealie date-time values should remain lossless strings rather than be parsed by a strict ISO 8601 decoder. Regenerate it with `python3 Scripts/normalize-openapi.py` from `ios/` after updating the source spec. The build plugin generates a client for the shopping-list operations; generated sources and Xcode projects are not checked in. Install [mise](https://mise.jdx.dev/) and run `mise install` from the repository root to install the pinned Node.js, Python, and Tuist versions. Xcode with the iOS 27 SDK is a separate system requirement; then from `ios/` run:
-
-```sh
-tuist generate
-xcodebuild test -workspace MealieShoppingAssistant.xcworkspace -scheme MealieShoppingAssistant -destination 'platform=iOS Simulator,name=iPhone 17'
+```nginx
+location ~ ^/(app|tests|scripts|\.git|\.github)(/|$) { deny all; }
+location ~ /\. { deny all; }
 ```
 
-Generated Xcode projects, workspaces, and local build/cache output are ignored by Git. The app uses `URLSession` for Mealie's shopping-list API, stores its API key in Apple Keychain, and stores the Mealie URL, configured supermarkets, last-used list, and last-selected supermarket in `UserDefaults`. Choose a configured supermarket on the shopping-list screen before selecting **Go Shopping**. If the saved supermarket has been removed, the first configured supermarket is selected. Existing single-supermarket settings are migrated automatically. Search results are displayed in an in-app WebKit view; users choose and add products themselves.
+Open the deployed site and choose **Settings**. Enter the Mealie hostname (for example, `mealie.example.com`) or a full URL. A hostname defaults to HTTPS; include `http://` or `https://` explicitly when needed, such as for an HTTP-only private-network instance. Add a Mealie API token and any number of supermarkets. Each supermarket search URL must contain exactly one `%s` or `{query}` placeholder, for example `https://shop.example/search?q=%s`. Select a supermarket and shopping list, then choose **Start shopping**. The app remembers the last choices in your browser session and preselects the only available list or the first configured supermarket when no previous choice is available.
 
-## Privacy
+When TLS is terminated by Apache or Cloudflare before PHP, forward `X-Forwarded-Proto: https` (and, when applicable, `X-Forwarded-Host`/`X-Forwarded-Port`) through the trusted proxy. Cloudflare `CF-Visitor: {"scheme":"https"}` and Apache `X-Forwarded-Proto` are also recognized for secure session cookies and same-origin validation.
 
-The extension stores its configuration, supermarket search templates, and last-selected supermarket in local Chrome storage. The iOS app stores its token in Keychain and its supermarket configurations and selection in `UserDefaults`. Both send the token only to the configured Mealie instance. Neither client automates supermarket interactions or makes purchases.
+Unchecked items are searched by ingredient name, with Mealie substitutions available as alternate searches. **Got it** checks the item in Mealie and advances; **Skip it** leaves it unchecked. Finishing the entire list asks whether to delete items checked during this session; canceling keeps them. **Done** ends early without a deletion prompt. The app never selects products, manages a supermarket cart, or makes purchases.
+
+The supermarket is shown in an embedded browser context where that site allows framing. Some supermarkets send `X-Frame-Options` or Content Security Policy `frame-ancestors` rules that prevent embedding; the browser enforces the supermarket's policy, which this app cannot bypass. For example, Ocado's `frame-ancestors 'self' https://*.osp.tech` permits only pages from Ocado itself and matching `osp.tech` subdomains to frame its site. Only Ocado can authorize another embedding origin. Use **Open supermarket separately** instead; shopping controls remain available in the app.
+
+On desktop, the shopping-controls sidebar also uses a rotating selection of curated Unsplash supermarket and food photographs. The image source and Unsplash links are shown below the sidebar. This background is omitted on mobile to keep the shopping panel focused and light.
+
+To install on a phone or desktop, open the HTTPS site in a supported browser and use its **Install app** or **Add to Home Screen** action. The manifest supplies install metadata and icons. The service worker refreshes the app shell and static assets when online and uses its cache as an offline fallback; Mealie API data, credentials, Unsplash photos, and supermarket pages are never cached.
+
+## Security and privacy
+
+The Mealie API token is stored only in the server-side PHP session. It is not returned to frontend code, browser storage, logs, or supermarket sites. Use HTTPS for Mealie connections when available; the token is not encrypted in transit if you configure Mealie over HTTP. The session cookie is `HttpOnly`, `SameSite=Strict`, and `Secure` on HTTPS; saving settings rotates the session identifier. State-changing requests require both a same-origin `Origin`/`Referer` and a session CSRF token. Configure reverse proxies to set the PHP `HTTPS` server variable for TLS requests.
+
+The app validates Mealie and supermarket URLs as HTTP(S) URLs without embedded credentials. The server-side Mealie client maps only the list, list-item, check-item, and delete-item actions to fixed Mealie API paths; it is not an arbitrary URL proxy. Requests have connect/total timeouts, redirects are disabled, and responses are size-limited. Responses are rendered as text rather than HTML. The app's Content Security Policy allows this app to be framed only by the two configured HTTPS parent origins above, and permits HTTP(S) supermarket frames. It does not change a supermarket's own framing policy.
+
+Each visitor's settings and last selections are isolated in their PHP session. Session storage and access to the site should be protected by the deployment. Do not expose this app publicly without trusted access controls.
+
+## Development
+
+Run the PHP test suite with:
+
+```sh
+php tests/run.php
+php -l index.php
+php -l api.php
+find app tests -name '*.php' -print0 | xargs -0 -n1 php -l
+```
+
+GitHub Actions runs the PHP 8.5 syntax checks and test suite for pull requests and pushes to `main` under the existing `npm test` required-check name.
+
+Deploy the PHP application with the repository root as the web server's document root; there are no app-specific release workflows or generated release bundles.
 
 ## Asset attribution
 
-The extension toolbar icon is the bundled [32×32 Mealie favicon](https://github.com/mealie-recipes/mealie/blob/mealie-next/frontend/public/icons/favicon-32x32.png), and its sidebar uses the supplied [Mealie maskable icon](https://github.com/mealie-recipes/mealie/blob/mealie-next/frontend/public/icons/android-chrome-maskable-512x512.png). The iOS app icon and launch image use that Mealie maskable icon. Mealie is licensed under [AGPL-3.0](https://github.com/mealie-recipes/mealie/blob/mealie-next/LICENSE).
+The PWA icon is the Mealie maskable icon from [Mealie](https://github.com/mealie-recipes/mealie/blob/mealie-next/frontend/public/icons/android-chrome-maskable-512x512.png). Desktop sidebar backgrounds are curated images served by [Unsplash](https://unsplash.com). Mealie is licensed under [AGPL-3.0](https://github.com/mealie-recipes/mealie/blob/mealie-next/LICENSE).

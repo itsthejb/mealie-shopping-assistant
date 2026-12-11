@@ -15,9 +15,13 @@ jobs:
   test:
     name: npm test
     runs-on: ubuntu-latest
+    container: php:8.5-cli
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm test
+      - name: Check PHP syntax
+        run: |
+          php -l index.php
+          php -l api.php
+          find app tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run PHP tests
+        run: php tests/run.php
