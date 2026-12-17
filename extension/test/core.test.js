@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  createApiTokenManagementUrl,
   createCheckedItemUpdate,
   createSearchUrl,
   getContrastingTextColor,
@@ -71,6 +72,20 @@ test("rejects unsafe or ambiguous settings", () => {
       }),
     /exactly one/,
   );
+});
+
+test("builds a safe Mealie API token management URL", () => {
+  assert.equal(
+    createApiTokenManagementUrl("https://mealie.example/"),
+    "https://mealie.example/user/profile/api-tokens",
+  );
+  assert.equal(
+    createApiTokenManagementUrl("https://mealie.example/mealie/"),
+    "https://mealie.example/mealie/user/profile/api-tokens",
+  );
+  assert.equal(createApiTokenManagementUrl("javascript:alert(1)"), "");
+  assert.equal(createApiTokenManagementUrl("https://user:pass@mealie.example"), "");
+  assert.equal(createApiTokenManagementUrl("mealie.example"), "");
 });
 
 test("migrates a legacy supermarket setting into a stable one-entry collection", () => {

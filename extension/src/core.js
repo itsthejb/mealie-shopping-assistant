@@ -59,6 +59,22 @@ export function normalizeSettings({ mealieUrl, apiToken, supermarkets, supermark
   };
 }
 
+export function createApiTokenManagementUrl(mealieUrl) {
+  let baseUrl;
+  try {
+    baseUrl = new URL(mealieUrl.trim());
+  } catch {
+    return "";
+  }
+
+  if (!["http:", "https:"].includes(baseUrl.protocol) || baseUrl.username || baseUrl.password) {
+    return "";
+  }
+
+  const basePath = baseUrl.pathname.replace(/\/+$/, "");
+  return new URL(`${basePath}/user/profile/api-tokens`, baseUrl.origin).href;
+}
+
 export function createSearchUrl(template, query) {
   const placeholder = template.includes("{query}") ? "{query}" : "%s";
   if (!template.includes(placeholder)) {
