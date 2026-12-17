@@ -242,3 +242,38 @@ test("presents Mealie item labels, colors, and optional descriptions", () => {
     },
   );
 });
+
+test("presents the Mealie food description and shopping item note", () => {
+  assert.equal(
+    getItemPresentation({
+      display: "Tomatoes",
+      food: {
+        name: "Tomatoes",
+        description: "A juicy red fruit",
+      },
+      note: "Ripe, please",
+    }).description,
+    "A juicy red fruit\nNote: Ripe, please",
+  );
+});
+
+test("avoids duplicate and blank Mealie food descriptions", () => {
+  const item = {
+    display: "Tomatoes",
+    food: {
+      name: "Tomatoes",
+      description: "  Ripe, please ",
+    },
+    note: "Ripe, please",
+  };
+  assert.equal(getItemPresentation(item).description, "Ripe, please");
+
+  assert.equal(
+    getItemPresentation({
+      ...item,
+      food: { ...item.food, description: " \n " },
+      note: " ",
+    }).description,
+    "",
+  );
+});
