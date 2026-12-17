@@ -59,6 +59,22 @@ export function normalizeSettings({ mealieUrl, apiToken, supermarkets, supermark
   };
 }
 
+export function createApiTokenManagementUrl(mealieUrl) {
+  let baseUrl;
+  try {
+    baseUrl = new URL(mealieUrl.trim());
+  } catch {
+    return "";
+  }
+
+  if (!["http:", "https:"].includes(baseUrl.protocol) || baseUrl.username || baseUrl.password) {
+    return "";
+  }
+
+  const basePath = baseUrl.pathname.replace(/\/+$/, "");
+  return new URL(`${basePath}/user/profile/api-tokens`, baseUrl.origin).href;
+}
+
 export function createSearchUrl(template, query) {
   const placeholder = template.includes("{query}") ? "{query}" : "%s";
   if (!template.includes(placeholder)) {
@@ -198,12 +214,18 @@ export function getItemPresentation(item) {
     details = [formatQuantity(item), unitName].filter(Boolean).join(" ");
   }
 
+  const foodDescription = item.food?.description?.trim() || "";
+  const note = item.note?.trim() || "";
+  const description = foodDescription && note && foodDescription !== note
+    ? `${foodDescription}\nNote: ${note}`
+    : foodDescription || note;
+
   return {
     name: name || "Shopping list item",
     details,
     label: item.label?.name?.trim() || "",
     labelColor: item.label?.color?.trim() || "",
-    description: item.note?.trim() || "",
+    description,
   };
 }
 

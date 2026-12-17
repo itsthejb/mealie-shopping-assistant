@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  createApiTokenManagementUrl,
   createCheckedItemUpdate,
   createSearchUrl,
   getContrastingTextColor,
@@ -71,6 +72,20 @@ test("rejects unsafe or ambiguous settings", () => {
       }),
     /exactly one/,
   );
+});
+
+test("builds a safe Mealie API token management URL", () => {
+  assert.equal(
+    createApiTokenManagementUrl("https://mealie.example/"),
+    "https://mealie.example/user/profile/api-tokens",
+  );
+  assert.equal(
+    createApiTokenManagementUrl("https://mealie.example/mealie/"),
+    "https://mealie.example/mealie/user/profile/api-tokens",
+  );
+  assert.equal(createApiTokenManagementUrl("javascript:alert(1)"), "");
+  assert.equal(createApiTokenManagementUrl("https://user:pass@mealie.example"), "");
+  assert.equal(createApiTokenManagementUrl("mealie.example"), "");
 });
 
 test("migrates a legacy supermarket setting into a stable one-entry collection", () => {
@@ -240,5 +255,40 @@ test("presents Mealie item labels, colors, and optional descriptions", () => {
       labelColor: "#3a8f52",
       description: "Ripe, please",
     },
+  );
+});
+
+test("presents the Mealie food description and shopping item note", () => {
+  assert.equal(
+    getItemPresentation({
+      display: "Tomatoes",
+      food: {
+        name: "Tomatoes",
+        description: "A juicy red fruit",
+      },
+      note: "Ripe, please",
+    }).description,
+    "A juicy red fruit\nNote: Ripe, please",
+  );
+});
+
+test("avoids duplicate and blank Mealie food descriptions", () => {
+  const item = {
+    display: "Tomatoes",
+    food: {
+      name: "Tomatoes",
+      description: "  Ripe, please ",
+    },
+    note: "Ripe, please",
+  };
+  assert.equal(getItemPresentation(item).description, "Ripe, please");
+
+  assert.equal(
+    getItemPresentation({
+      ...item,
+      food: { ...item.food, description: " \n " },
+      note: " ",
+    }).description,
+    "",
   );
 });
