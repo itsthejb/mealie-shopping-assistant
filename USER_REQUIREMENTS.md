@@ -1,5 +1,9 @@
 # User Requirements
 
+## Document maintenance
+
+- The project shall update this document whenever a user requirement is added or changed, keeping it current with the agreed product requirements.
+
 ## Configuration
 
 - The user shall be able to configure the Mealie host URL and the API token used to access that Mealie instance.
