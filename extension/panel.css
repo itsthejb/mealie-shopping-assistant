@@ -283,6 +283,7 @@ select:disabled {
 
 .item-description {
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 #current-item[hidden] {

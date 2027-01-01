@@ -1,4 +1,5 @@
 import {
+  createApiTokenManagementUrl,
   createCheckedItemUpdate,
   createSearchUrl,
   getContrastingTextColor,
@@ -53,6 +54,8 @@ const elements = {
   settingsForm: document.querySelector("#settings-form"),
   mealieUrl: document.querySelector("#mealie-url"),
   apiToken: document.querySelector("#api-token"),
+  apiTokenManagement: document.querySelector("#api-token-management"),
+  apiTokenManagementLink: document.querySelector("#api-token-management-link"),
   supermarketEditor: document.querySelector("#supermarket-editor"),
   addSupermarket: document.querySelector("#add-supermarket"),
   refreshLists: document.querySelector("#refresh-lists"),
@@ -176,7 +179,14 @@ function readSupermarketsFromEditor() {
 function setSettingsFormValues(value) {
   elements.mealieUrl.value = value.mealieUrl;
   elements.apiToken.value = value.apiToken;
+  updateApiTokenManagementLink();
   renderSupermarketEditor(value.supermarkets);
+}
+
+function updateApiTokenManagementLink() {
+  const url = createApiTokenManagementUrl(elements.mealieUrl.value);
+  elements.apiTokenManagementLink.href = url;
+  elements.apiTokenManagement.hidden = !url;
 }
 
 async function restoreActiveSupermarket() {
@@ -485,6 +495,7 @@ elements.settingsForm.addEventListener("submit", async (event) => {
 });
 
 elements.refreshLists.addEventListener("click", loadLists);
+elements.mealieUrl.addEventListener("input", updateApiTokenManagementLink);
 elements.listSelect.addEventListener("change", async () => {
   updateStartAvailability();
   try {
